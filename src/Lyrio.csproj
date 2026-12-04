@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- .NET Framework 4.8 ships with Windows 10 and 11, so users install nothing extra. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AssemblyName>Lyrio</AssemblyName>
+    <RootNamespace>Lyrio</RootNamespace>
+    <ApplicationIcon>..\web\assets\icon.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>Lyrio</AssemblyTitle>
+    <Product>Lyrio</Product>
+    <Company>AmertaNestapa</Company>
+    <Copyright>Copyright (c) 2026 AmertaNestapa</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.28000.3231" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <!-- The overlay and settings pages ship inside the exe. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\web\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

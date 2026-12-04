@@ -1,0 +1,2426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyrio · Settings</title>
+<link rel="icon" href="assets/icon.png">
+<script src="defaults.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #121110;
+    --pane: #161513;
+    --surface: #1b1a18;
+    --surface-2: #24221f;
+    --field: #0f0e0d;
+    --line: #2c2a27;
+    --line-strong: #3d3a35;
+    --text: #efebe5;
+    --muted: #9c968d;
+    --brand: #ffb21e;
+    --brand-ink: #1a1408;
+    --ok: #7ee2a0;
+    --track: #34312c;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --top-h: 56px;
+    --side-w: clamp(560px, 44vw, 760px);
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  input, textarea { caret-color: var(--brand); }
+  ::placeholder { color: #6f695f; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  ::selection { background: rgba(255, 178, 30, .3); }
+  a { color: inherit; text-underline-offset: 2px; }
+
+  /* scrollbars (no scrollbar-color anywhere, or Chromium ignores these) */
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: #3a3732 padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #57524a padding-box; }
+
+  /* ---------- top bar ---------- */
+  header.top { flex: none; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .top-in { height: calc(var(--top-h) - 1px); display: flex; align-items: stretch; gap: 28px; padding: 0 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
+  .brand img { width: 26px; height: 26px; display: block; }
+  .brand b { font: 650 17px/1 var(--display); }
+  .ver { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font: 11px/1.3 var(--mono); }
+  .nav { display: flex; align-items: stretch; gap: 4px; min-width: 0; overflow-x: auto; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button {
+    position: relative; display: flex; align-items: center; gap: 6px; flex: none; padding: 0 10px;
+    border: 0; background: none; color: var(--muted); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color .15s;
+  }
+  .nav button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--brand); opacity: 0; transition: opacity .15s; }
+  .nav button:hover { color: var(--text); }
+  .nav button:focus-visible { outline-offset: -6px; border-radius: 10px; }
+  .nav button[aria-current="page"] { color: var(--text); }
+  .nav button[aria-current="page"]::after { opacity: 1; }
+  .beta { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 5px; background: rgba(255, 178, 30, .14); color: var(--brand); font: 600 10px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+  h2 .beta { margin-left: 8px; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 16px; flex: none; }
+  .save { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+  .save i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .save.busy i { background: var(--brand); animation: pulse .8s ease-in-out infinite alternate; }
+  .save.err i { background: #ff6b4a; }
+  @keyframes pulse { to { opacity: .3; } }
+  @media (max-width: 1180px) { #saveText, #reset span, .ver { display: none; } .top-in { gap: 16px; padding: 0 16px; } .nav button { padding: 0 8px; } .nav button::after { left: 8px; right: 8px; } }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface-2); font-weight: 500; line-height: 1;
+    white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .btn:hover { background: #2c2a26; border-color: #4b4741; }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 15px; height: 15px; flex: none; }
+  .btn.small { height: 28px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+  .btn.primary:hover { background: #ffc04a; border-color: #ffc04a; }
+  .btn.warn { border-color: #6b3a1c; color: #ffb48a; }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+
+  /* ---------- layout: settings on the left, the preview fills the right ---------- */
+  .shell { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); }
+  main { min-height: 0; overflow-y: auto; padding: 28px 28px 40px 32px; scrollbar-gutter: stable; }
+  main [data-page] { display: none; }
+  main [data-page].show { display: block; }
+  section { margin-bottom: 34px; }
+  h2 { display: flex; align-items: center; margin: 0; font: 600 18px/1.3 var(--display); }
+  .lede { margin: 4px 0 14px; color: var(--muted); }
+  .lede b { color: var(--text); font-weight: 600; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .panel + .panel { margin-top: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 10px 16px; border-top: 1px solid var(--line); transition: opacity .25s var(--ease); }
+  .row:first-child { border-top: 0; }
+  .row.off, .panel.off { opacity: .35; pointer-events: none; }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  /* A title and its (i) sit on one line, centred on each other. */
+  .row > label, .row > .label, .chan-head .label, .feature .label { display: flex; flex-wrap: wrap; align-items: center; column-gap: 7px; flex: 1; min-width: 0; font-weight: 500; }
+  .row.stack > label, .row.stack > .label { flex: none; }
+  .hint { flex-basis: 100%; display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+  .ctl { display: flex; align-items: center; gap: 10px; flex: none; }
+  .val { min-width: 58px; text-align: right; font: 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    main .show { animation: rise .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  }
+
+  /* ---------- (i) notes ---------- */
+  .more { display: none; }
+  .tip {
+    position: relative; display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--muted); cursor: help; transition: color .15s, box-shadow .15s, background .15s;
+  }
+  /* the "i" is drawn, not typed, so it sits dead centre in the circle */
+  .tip::before {
+    content: ""; position: absolute; inset: 0; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='4.9' r='1.05'/%3E%3Crect x='7.15' y='6.85' width='1.7' height='4.6' rx='.85'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  }
+  .tip:hover, .tip:focus, .tip.on { color: var(--text); box-shadow: inset 0 0 0 1px var(--muted); outline: none; }
+  .tip:focus-visible { box-shadow: 0 0 0 2px var(--brand); }
+  /* inside running text (an intro line) the circle follows the text's middle */
+  /* Segoe UI draws its letters ~1px below the middle of the line box; the circle follows them */
+  .tip { translate: 0 1px; }
+  .lede .tip { translate: none; margin-left: 6px; vertical-align: -3px; }
+  .tipbox {
+    position: fixed; left: 0; top: 0; z-index: 70; max-width: 320px; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid var(--line-strong); background: #262421; color: var(--text); font-size: 12.5px; line-height: 1.55; text-align: left;
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .6); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease, visibility .12s;
+  }
+  .tipbox.show { opacity: 1; visibility: visible; }
+  .tipbox b { font-weight: 600; }
+
+  /* ---------- switch ---------- */
+  .switch {
+    appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+    width: 40px; height: 24px; border-radius: 12px; background: var(--track); transition: background .2s var(--ease);
+  }
+  .switch::before {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--text); transition: transform .25s var(--ease), background .2s;
+  }
+  .switch:checked { background: var(--brand); }
+  .switch:checked::before { transform: translateX(16px); background: var(--brand-ink); }
+
+  /* ---------- segmented control ---------- */
+  .seg { position: relative; display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 7px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); transition: transform .28s var(--ease), width .28s var(--ease), opacity .2s; }
+  .seg button { position: relative; z-index: 1; display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 13px; white-space: nowrap; cursor: pointer; transition: color .2s; }
+  .seg button:hover, .seg button[aria-pressed="true"] { color: var(--text); }
+  .f-serif { font-family: "Sitka Display", Cambria, Georgia, serif; }
+  .f-mono { font-family: var(--mono); }
+
+  /* ---------- slider ---------- */
+  .range { --p: 50%; appearance: none; width: 160px; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  .range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--brand) var(--p), var(--track) var(--p)); }
+  .range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: box-shadow .2s var(--ease), transform .15s; }
+  .range:hover::-webkit-slider-thumb, .range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(255, 178, 30, .18); }
+  .range:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .range:focus-visible { outline: none; }
+
+  /* ---------- colors ---------- */
+  .swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 16px; }
+  .swatch { position: relative; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); cursor: pointer; transition: transform .2s var(--ease); }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--brand); border-radius: 50%; opacity: 0; transform: scale(.85); transition: opacity .2s, transform .25s var(--ease); }
+  .swatch[aria-pressed="true"]::after { opacity: 1; transform: none; }
+  .swatch.auto { width: auto; padding: 0 12px; border-radius: 15px; background: var(--surface-2); color: var(--text); font-size: 12.5px; }
+  .swatch.auto::after { border-radius: 19px; }
+  .swatch.custom { background: conic-gradient(from 90deg, #ff6b4a, #ffb21e, #9fe870, #4cc9f0, #8b7bff, #ff4f9a, #ff6b4a); }
+  .swatch.custom[aria-pressed="true"] { background: var(--c); }
+  .color-field { display: flex; align-items: center; gap: 8px; }
+  .swatch.pick { width: 30px; height: 30px; border-radius: 8px; }
+  .swatch.pick::after { border-radius: 11px; }
+  .hex { width: 96px; height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font: 12px var(--mono); text-transform: lowercase; transition: border-color .15s; }
+  .hex:focus { outline: none; border-color: var(--brand); }
+
+  /* one color picker for every color button */
+  .cpick { position: fixed; z-index: 65; width: 240px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .75); }
+  .cpick[hidden] { display: none; }
+  .cp-sv { position: relative; height: 140px; border-radius: 8px; cursor: crosshair; touch-action: none; background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, hsl(var(--h, 40) 100% 50%)); }
+  .cp-hue { position: relative; height: 12px; margin-top: 12px; border-radius: 6px; cursor: pointer; touch-action: none; background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  .cp-sv i, .cp-hue i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); pointer-events: none; }
+  .cp-hue i { top: 50%; }
+  .cp-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .cp-chip { width: 30px; height: 30px; flex: none; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .cp-foot .hex { flex: 1; width: auto; min-width: 0; }
+
+  /* ---------- preview pane ---------- */
+  .preview { min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 22px; border-left: 1px solid var(--line); background: var(--pane); }
+  .pv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pv-head h2 { font-size: 15px; }
+  .stage {
+    flex: 1; min-height: 220px; display: flex; align-items: center; justify-content: center;
+    padding: 28px 16px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; transition: background .25s;
+  }
+  .stage[data-bg="dark"] { background: #1c1b19; }
+  .stage[data-bg="light"] { background: #e9e6e0; }
+  .stage[data-bg="checker"] { background: repeating-conic-gradient(#25231f 0 25%, #1d1c19 0 50%) 0 0 / 20px 20px; }
+  /* The box has the on-screen (possibly scaled-down) size; the iframe inside keeps the real source size. */
+  .frame-box { position: relative; flex: none; outline: 1px dashed rgba(255, 255, 255, .16); }
+  .stage[data-bg="light"] .frame-box { outline-color: rgba(0, 0, 0, .2); }
+  /* color-scheme must match the overlay's, or Chrome paints the iframe opaque white. */
+  .stage iframe { position: absolute; top: 0; left: 0; display: block; border: 0; transform-origin: 0 0; background: transparent; color-scheme: normal; }
+  .pv-width { display: flex; align-items: center; gap: 14px; padding: 0 17px; }   /* text lines up with the box below */
+  .pv-width label { display: flex; align-items: center; gap: 7px; flex: none; font-weight: 500; }
+  .pv-width .range { flex: 1; width: auto; min-width: 0; }
+  .pv-width .val { min-width: 96px; }
+  .pv-info { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .pv-info div { min-width: 0; }
+  .pv-info dt { color: var(--muted); font-size: 12px; }
+  .pv-info dd { margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #fit { font: 13px var(--mono); }
+
+  /* narrow windows: one column, preview on top, the whole page scrolls */
+  @media (max-width: 1000px) {
+    body { display: block; overflow: auto; height: auto; }
+    .shell { display: flex; flex-direction: column; }
+    .preview { order: -1; border-left: 0; border-bottom: 1px solid var(--line); }
+    .stage { flex: none; height: 280px; }
+    main { overflow: visible; padding: 24px 24px 40px; }
+  }
+
+  /* ---------- live chat ---------- */
+  .live-user { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--field); padding-left: 12px; transition: border-color .15s; }
+  .live-user:focus-within { border-color: var(--brand); }
+  .live-user .at { color: var(--muted); white-space: nowrap; }
+  .live-user + .live-user { margin-top: 8px; }
+  .live-user .sign { flex: none; margin-right: 6px; }
+  .live-user input[readonly] { cursor: default; }
+  .live-user:has(input[readonly]):focus-within { border-color: var(--line); }
+  .chan-head { display: flex; align-items: flex-start; gap: 12px; }
+  .chan-head .label { flex: 1; }
+  textarea.blocked {
+    height: auto; min-height: 0; field-sizing: content; max-height: 140px; padding: 8px 12px;
+    font: inherit; line-height: 1.5; border-radius: 9px; transition: border-color .15s;
+  }
+  textarea.blocked:focus { outline: none; border-color: var(--brand); }
+  .live-user input { flex: 1; min-width: 0; padding: 8px 4px; border: 0; background: none; outline: none; }
+  .live-state { display: flex; align-items: center; gap: 7px; padding: 0 12px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  /* Segoe UI sits its letters ~1px low in the line box, so the dot follows them down. */
+  .live-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; transform: translateY(1px); }
+  .live-state[data-s="live"] { color: #7ee2a0; }
+  .live-state[data-s="connecting"], .live-state[data-s="waiting"] { color: var(--brand); }
+  .live-state[data-s="error"] { color: #ffb48a; }
+  .live-state[data-s="connecting"] i { animation: pulse .8s ease-in-out infinite alternate; }
+  .live-list { margin: 0; padding: 0; list-style: none; counter-reset: req; }
+  .live-list li {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+    padding: 7px 16px; border-top: 1px solid var(--line); counter-increment: req;
+  }
+  .live-list li::before { content: counter(req); text-align: right; font: 11px var(--mono); color: var(--muted); }
+  .live-list .q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+  .live-list .u { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+  .live-list .acts { display: flex; gap: 6px; }
+  .live-list li[draggable="true"] { cursor: grab; }
+  .live-list li.dragging { opacity: .4; }
+  .live-list li.drop-before { box-shadow: inset 0 2px 0 var(--brand); }
+  .live-list li.drop-after { box-shadow: inset 0 -2px 0 var(--brand); }
+  .live-list .sent { color: var(--brand); font-size: 11.5px; white-space: nowrap; }
+  .live-list.approve li::before { content: "?"; color: var(--brand); }
+  .live-list.approve:empty { display: none; }
+
+  /* ---------- themes: the current look, and the store ---------- */
+  .current { display: flex; align-items: center; gap: 18px; padding: 16px; }
+  .current .mock { width: 230px; flex: none; }
+  .current .info { flex: 1; min-width: 0; }
+  .cname { font: 600 18px/1.3 var(--display); }
+  .cdesc { color: var(--muted); }
+  .current .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  .store {
+    position: fixed; inset: var(--top-h) auto 0 0; width: var(--side-w); height: auto; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line-strong); border-radius: 0;
+    background: var(--bg); color: var(--text); overflow: hidden;
+  }
+  .store[open] { display: flex; flex-direction: column; animation: drawer .38s var(--ease); }
+  .store::backdrop { background: transparent; }
+  @media (max-width: 1000px) { .store { inset: 0; width: 100vw; } }
+  .store[open]::backdrop { animation: fade .38s ease; }
+  @keyframes drawer { from { transform: translateX(-32px); opacity: 0; } }
+  .store-head { display: grid; gap: 14px; padding: 18px 24px 16px; border-bottom: 1px solid var(--line); }
+  .store-title { display: flex; align-items: center; gap: 12px; }
+  .store-title h3 { margin: 0; font: 600 18px/1.3 var(--display); }
+  .store-title .count { color: var(--muted); }
+  .store-title .x { margin-left: auto; }
+  .search { position: relative; display: block; }
+  .search svg { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); }
+  .search input {
+    width: 100%; padding: 10px 44px 10px 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--field);
+    transition: border-color .15s;
+  }
+  .search input:focus { outline: none; border-color: var(--brand); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; font: 12px var(--mono); color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .store-body { flex: 1; overflow-y: auto; padding: 18px 24px 28px; }
+  .store-group { margin: 4px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+  .store-group b { font: 600 14px var(--display); }
+  .store-group span { color: var(--muted); font-size: 12px; }
+  .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 26px; }
+  .tcard {
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 12px; text-align: left; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+    transition: border-color .2s, transform .2s var(--ease), box-shadow .2s;
+  }
+  .tcard:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .tcard[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
+  .tcard .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px; }
+  .tcard .name { font-weight: 600; }
+  .tcard .lvl { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+  .tcard .lvl.wow { color: var(--brand); }
+  .tcard .lvl.inuse { color: var(--text); }
+  .tcard .desc { padding: 0 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+  .empty .btn { margin-top: 12px; }
+  .store-foot { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); }
+  .store-foot .picked { flex: 1; min-width: 0; color: var(--muted); }
+  .store-foot .picked b { color: var(--text); font-weight: 600; }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+
+  /* chips: wrapping single-choice buttons (fonts, effects, store tags) */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button {
+    padding: 4px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted);
+    cursor: pointer; transition: color .15s, background .15s, border-color .15s;
+  }
+  .chips button:hover { color: var(--text); border-color: var(--line-strong); }
+  .chips button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .f-condensed { font-family: Bahnschrift, sans-serif; font-stretch: 87.5%; }
+  .f-hand { font-family: "Ink Free", "Segoe Print", cursive; }
+  .f-script { font-family: "Segoe Script", Gabriola, cursive; }
+  .f-heavy { font-family: Impact, "Arial Black", sans-serif; }
+
+  /* tiny static mock of a theme (store cards and the current look) */
+  .mock {
+    position: relative; display: grid; place-items: center; height: 104px; border-radius: 9px; overflow: hidden;
+    background: repeating-conic-gradient(#1e1c1a 0 25%, #191816 0 50%) 0 0 / 12px 12px;
+    font: 600 8px/1.3 var(--display);
+  }
+  .mock.mf-serif { font-family: "Sitka Display", Georgia, serif; }
+  .mock.mf-mono { font-family: var(--mono); }
+  .mock.mf-condensed { font-family: Bahnschrift, sans-serif; font-stretch: 87.5%; }
+  .mock.mf-hand { font-family: "Ink Free", "Segoe Print", cursive; }
+  .mock.mf-script { font-family: "Segoe Script", Gabriola, cursive; }
+  .mock.mf-heavy { font-family: Impact, "Arial Black", sans-serif; font-weight: 400; }
+  .mf-heavy .act { text-transform: uppercase; }
+  .mc { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 5px; width: 86%; padding: 7px; border-radius: var(--r); color: var(--fg); }
+  .mbg { position: absolute; inset: 0; z-index: -1; opacity: var(--o); background: var(--bgc); }
+  .mbg-gradient .mbg { background: linear-gradient(135deg, var(--bgc), var(--bgc2)); }
+  .mbd-line .mc { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 25%, transparent); }
+  .mbd-glow .mc { box-shadow: inset 0 0 0 1px var(--a), inset 0 0 8px -2px var(--a); }
+  .mglow :is(.act, .mt) { text-shadow: 0 0 6px color-mix(in srgb, var(--a) 75%, transparent); }
+  .mspin .mart { border-radius: 50%; background: radial-gradient(circle, var(--bgc) 0 16%, transparent 18%), conic-gradient(#f0b35a, #b4532b, #f0b35a); animation: mspin 6s linear infinite; }
+  @keyframes mspin { to { transform: rotate(360deg); } }
+  .mfx-tiles .mc::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: var(--fxi); background-size: var(--fxw) var(--fxh); opacity: .85; }
+  .mfx-aurora .mc::after { content: ""; position: absolute; inset: -30%; z-index: -1; background: radial-gradient(30% 40% at 30% 40%, var(--a), transparent 70%), radial-gradient(34% 44% at 70% 60%, var(--bgc2), transparent 70%); filter: blur(8px); opacity: .65; }
+  .mfx-pulse .mc::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 45%; z-index: -1; background: repeating-linear-gradient(90deg, var(--a) 0 3px, transparent 3px 5px); opacity: .3; -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
+  :is(.mfx-snow, .mfx-embers, .mfx-christmas, .mfx-halloween) .mc::after { content: ""; position: absolute; inset: 0; z-index: -1; background-size: 40px 30px; opacity: .7; }
+  :is(.mfx-snow, .mfx-christmas) .mc::after { background-image: radial-gradient(1px 1px at 8px 6px, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 28px 20px, #fff 50%, transparent 52%); }
+  :is(.mfx-embers, .mfx-halloween) .mc::after { background-image: radial-gradient(1px 1px at 10px 22px, #ff9a3c 50%, transparent 52%), radial-gradient(1.2px 1.2px at 30px 8px, #ff7a1a 50%, transparent 52%); }
+  /* christmas: a string of bulbs on top; halloween: a cobweb in the corner */
+  .mfx-christmas .mc { padding-top: 11px; }
+  .mfx-christmas .mc::before {
+    content: ""; position: absolute; top: 3px; left: 6px; right: 6px; height: 4px;
+    background:
+      radial-gradient(circle, #ff5a5a 0 1.4px, transparent 1.8px) 0 50% / 15px 4px repeat-x,
+      radial-gradient(circle, #59e08f 0 1.4px, transparent 1.8px) 5px 50% / 15px 4px repeat-x,
+      radial-gradient(circle, #ffd166 0 1.4px, transparent 1.8px) 10px 50% / 15px 4px repeat-x;
+  }
+  .mfx-halloween .mc::before {
+    content: ""; position: absolute; top: 0; right: 0; width: 30px; height: 30px; opacity: .35;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M100 0 L2 6 M100 0 L22 56 M100 0 L60 92 M100 0 L94 98 M72 2 Q76 11 78 18 Q84 22 89 28 Q95 29 99 31 M47 3 Q53 18 56 33 Q68 40 78 51 Q89 52 98 55'/%3E%3C/svg%3E") no-repeat;
+  }
+  .mfx-christmas .mbg { background: radial-gradient(130% 110% at 50% -20%, color-mix(in srgb, var(--bgc), #3ddc84 20%), var(--bgc) 62%); }
+  .mfx-halloween .mbg { background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--bgc), #a43cff 22%), transparent 60%), radial-gradient(80% 100% at 0% 110%, color-mix(in srgb, var(--bgc), #ff7a1a 16%), transparent 60%), var(--bgc); }
+  .mbg-blur .mbg { background: radial-gradient(circle at 18% 30%, #7a5320, transparent 62%), radial-gradient(circle at 85% 75%, #1f525a, transparent 60%), #1b1815; }
+  .mbg-none .mbg { display: none; }
+  .mbg-none .mc { text-shadow: 0 1px 2px #000; }
+  .mh { display: flex; align-items: center; gap: 6px; }
+  .mart { flex: none; width: 22px; height: 22px; border-radius: var(--ar); background: linear-gradient(135deg, #f0b35a, #b4532b); }
+  .m-compact .mart { width: 16px; height: 16px; }
+  .mm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .mt { font-size: 9px; font-weight: 700; white-space: nowrap; }
+  .ma, .mcap { font-size: 7px; opacity: .6; }
+  .mcap { text-align: center; }
+  .mp { height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--fg) 20%, transparent); }
+  .mp i { display: block; width: 45%; height: 100%; background: var(--a); }
+  .ml { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .m-lyrics .ml { font-size: 10px; }
+  /* Vertical stacks everything, so it's drawn tighter to fit the same 104px box. */
+  .m-vertical .mc { gap: 3px; padding: 5px 7px; }
+  .m-vertical .mh { flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+  .m-vertical .mart { width: 18px; height: 18px; }
+  .m-vertical .mm { align-self: stretch; }
+  .ml .dim { opacity: .35; transform: scale(.9); }
+  .mal .ml .act { color: var(--a); }
+
+
+  .label .mono { display: block; margin-top: 2px; }
+  .mono { font: 12px var(--mono); color: var(--text); word-break: break-all; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 12px; line-height: 1.5; background: var(--surface-2); }
+  .tag[data-s="local"], .tag[data-s="lrclib"], .tag[data-s="netease"] { background: rgba(255, 178, 30, .14); color: var(--brand); }
+  .url { display: flex; gap: 8px; margin-top: 10px; }
+  .url input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); font: 13px var(--mono); transition: border-color .15s; }
+  .url input:focus { outline: none; border-color: var(--brand); }
+  .url input:disabled { color: var(--muted); }
+  details { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  /* custom disclosure: the text keeps the left edge, a small chevron follows it */
+  summary { display: flex; align-items: center; gap: 7px; width: fit-content; list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; width: 5px; height: 5px; margin-top: -2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s var(--ease), margin .2s; }
+  details[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  summary:hover { color: var(--text); }
+  details ul, details ol { margin: 8px 0 0; padding-left: 18px; line-height: 1.8; }
+  details a, .hint a { color: inherit; }
+  .svc { overflow: hidden; }
+  .svc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; padding: 12px 16px 16px; }
+  .service { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); cursor: pointer; transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
+  .service:hover { border-color: var(--line-strong); }
+  .svc-logo { width: 28px; height: 28px; flex: none; }
+  .svc-name { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .svc-name small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .chan { width: 100%; font: inherit; color: var(--text); text-align: left; }
+  .service[aria-selected="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+  .chan:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .chan-dot { margin-left: auto; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--line-strong); }
+  .chan-dot[data-s="live"] { background: #7ee2a0; box-shadow: 0 0 0 3px rgba(126, 226, 160, .18); }
+  .chan-dot:is([data-s="connecting"], [data-s="waiting"]) { background: var(--brand); }
+  .chan-dot[data-s="error"] { background: #ffb48a; }
+  .svc .chan-head { padding: 14px 16px 0; }
+  .chan-body[hidden] { display: none; }
+  .chan-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chan-body .live-user { margin: 0; }
+  .chan-body .adv-note { padding-top: 0; border-top: 0; }
+  .live-gate { display: flex; align-items: center; gap: 14px; margin-bottom: 0; padding: 14px 16px; border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+  .live-gate[hidden] { display: none; }
+  .gate-logo { width: 32px; height: 32px; }
+  .gate-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .gate-text b { color: var(--text); font-size: 13.5px; font-weight: 600; }
+  .live-gate .btn { flex: none; }
+  [data-gated].locked { opacity: .4; filter: saturate(.4); }
+  .live-problem { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: #ffb48a; font-size: 12px; }
+  .live-problem[hidden] { display: none; }
+  .live-foot { margin: 0; padding: 10px 16px 12px; }
+  .svc-body { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-top: 1px solid var(--line); }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+  .mode { padding: 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); font-size: 12px; line-height: 1.5; transition: border-color .2s var(--ease), background .2s var(--ease); }
+  .mode.on { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); background: color-mix(in srgb, var(--brand) 5%, transparent); }
+  .mode-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: var(--text); font-size: 13px; font-weight: 600; }
+  .mode p { margin: 0 0 8px; }
+  .mode { display: flex; flex-direction: column; }
+  .mode .perks { display: flex; flex-direction: column; gap: 3px; margin: 0 0 10px; padding: 0; list-style: none; }
+  .mode .perks li { display: flex; gap: 7px; }
+  .mode .perks li::before { flex: none; width: 12px; font-weight: 700; text-align: center; }
+  .mode .perks .yes { color: var(--text); }
+  .mode .perks .yes::before { content: "✓"; color: #7ee2a0; }
+  .mode .perks .no::before { content: "–"; color: var(--muted); }
+  .mode .needs { display: flex; flex-wrap: wrap; gap: 4px; margin: auto 0 0; padding: 0; list-style: none; }
+  .mode .needs li { padding: 1px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 11.5px; }
+  .pill { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .mode.on .pill { border-color: var(--brand); background: var(--brand); color: var(--brand-ink); }
+  .adv-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: transparent; color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; transition: background .2s var(--ease); }
+  .adv-toggle:hover { background: var(--surface-2); }
+  .adv-toggle small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .adv-toggle svg { width: 12px; height: 12px; flex: none; color: var(--muted); transition: transform .2s var(--ease); }
+  .adv-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .adv-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 0; }
+  .adv-body[hidden] { display: none; }
+  .adv-body .url { margin-top: 0; }
+  .steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .steps li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; counter-increment: step; }
+  .steps li::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: 11px; font-weight: 600; }
+  .steps b { color: var(--text); font-weight: 600; }
+  .steps a, .adv-note a { color: inherit; }
+  .copy-field { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .copy-field code { flex: 1; min-width: 0; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 12px var(--mono); overflow-wrap: anywhere; }
+  .adv-state { margin: -4px 0 0; color: var(--muted); font-size: 12px; }
+  .adv-state.err { color: #ff6b4a; }
+  .adv-note { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+
+  .feature { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+
+  /* profiles */
+  .profile-add { display: flex; gap: 8px; padding: 14px 16px; }
+  .profile-add input { flex: 1; min-width: 0; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); transition: border-color .15s; }
+  .profile-add input:focus { outline: none; border-color: var(--brand); }
+  .profile { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  .profile .pname { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile .ctl { gap: 6px; }
+  /* The whole history scrolls inside one box, so a long list doesn't stretch the page. */
+  #histList {
+    max-height: min(62vh, 620px); overflow-y: auto; overscroll-behavior: contain; margin-bottom: 12px;
+  }
+  #histList:empty { display: none; }
+  .hist-group { margin-bottom: 12px; overflow: hidden; }
+  .hist-group:last-child { margin-bottom: 0; }
+  .hist-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .hist-head b { font-weight: 600; }
+  .hist-head .hint { flex: 1; margin: 0; }
+  .hist-group ol { margin: 0; padding: 0; list-style: none; counter-reset: song; }
+  .hist-group li {
+    display: grid; grid-template-columns: 26px auto minmax(0, 1fr); gap: 10px; align-items: baseline;
+    padding: 7px 16px; border-top: 1px solid var(--line); counter-increment: song; user-select: text;
+  }
+  .hist-group li::before { content: counter(song); text-align: right; font: 11px var(--mono); color: var(--muted); }
+  .hist-group li time { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+  .hist-group li span { overflow-wrap: anywhere; }
+  .hist-group li .by { color: var(--muted); }
+  .hist-foot { display: flex; justify-content: flex-end; }
+  #histEmpty:not([hidden]) + .hist-foot { display: none; }
+  .profiles-empty { margin: 0; padding: 0 16px 14px; color: var(--muted); font-size: 12px; }
+  .profiles-empty[hidden] { display: none; }
+
+  /* "a newer Lyrio is out" pill in the top bar */
+  .update { padding: 5px 12px; border-radius: 999px; background: rgba(255, 178, 30, .14); color: var(--brand); font-size: 12px; font-weight: 600; text-decoration: none; transition: background .15s; }
+  .update:hover { background: rgba(255, 178, 30, .24); }
+  .update[hidden] { display: none; }
+  .feature .label { flex: 1; }
+  footer { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 20; padding: 9px 16px; border-radius: 10px;
+    background: var(--text); color: var(--bg); font-weight: 600;
+    opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
+    transition: opacity .2s, transform .3s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- lyrics editor dialog ---------- */
+  dialog {
+    width: min(1040px, 94vw); max-height: 90vh; padding: 0; overflow: hidden;
+    border: 1px solid var(--line-strong); border-radius: 18px; background: var(--surface); color: var(--text);
+  }
+  dialog::backdrop { background: rgba(8, 7, 6, .66); }
+  dialog[open] { animation: pop .28s var(--ease); }
+  dialog[open]::backdrop { animation: fade .28s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+  @keyframes fade { from { opacity: 0; } }
+  .ed-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .ed-head h3 { margin: 0; font: 600 18px/1.3 var(--display); }
+  .ed-head .song { color: var(--muted); }
+  .ed-head .x { margin-left: auto; }
+  .ed-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; }
+  @media (max-width: 820px) { .ed-body { grid-template-columns: 1fr; } }
+  .ed-text { display: flex; flex-direction: column; min-width: 0; padding: 16px 20px; gap: 10px; border-right: 1px solid var(--line); }
+  .ed-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  textarea {
+    width: 100%; height: 52vh; resize: none; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--field); font: 14px/1.7 var(--mono); tab-size: 2;
+  }
+  .ed-tap { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+  .clock { font: 600 34px/1 var(--mono); letter-spacing: -.02em; }
+  .clock small { display: block; margin-top: 6px; font: 12px var(--display); color: var(--muted); letter-spacing: 0; }
+  .cue { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .cue .prev { min-height: 18px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cue .next { margin-top: 4px; font: 600 18px/1.35 var(--display); }
+  .cue .count { margin-top: 8px; font: 12px var(--mono); color: var(--muted); }
+  .tap {
+    padding: 18px; border: 0; border-radius: 14px; background: var(--brand); color: var(--brand-ink); cursor: pointer;
+    font: 650 18px/1 var(--display); transition: transform .08s, background .15s;
+  }
+  .tap:hover { background: #ffc04a; }
+  .tap:active, .tap.hit { transform: scale(.97); }
+  .tap kbd, .keys kbd { font: 12px var(--mono); padding: 1px 6px; border-radius: 5px; background: rgba(0, 0, 0, .14); }
+  .keys { color: var(--muted); font-size: 12px; line-height: 1.9; }
+  .keys kbd { background: var(--surface-2); color: var(--text); }
+  .ed-body[hidden], .ed-tr[hidden] { display: none; }
+  .ed-tr { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 16px 20px; }
+  .ed-tr .ed-tools { align-items: center; }
+  .tr-count { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
+  .tr-head, .tr-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .tr-head { padding: 0 14px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .tr-list { height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .tr-row { align-items: start; padding: 8px 14px; border-bottom: 1px solid var(--line); transition: background .15s; }
+  .tr-row:last-child { border-bottom: 0; }
+  .tr-row:focus-within { background: var(--surface); box-shadow: inset 3px 0 var(--brand); }
+  .tr-row .n { padding-top: 7px; text-align: right; font: 11px/1.5 var(--mono); color: var(--muted); }
+  .tr-row.done .n { color: var(--brand); }
+  .tr-row .orig { padding: 6px 0; line-height: 1.5; user-select: text; overflow-wrap: anywhere; }
+  .tr-in {
+    height: auto; min-height: 0; field-sizing: content; padding: 5px 9px; border-radius: 8px;
+    font: inherit; line-height: 1.5; background: var(--surface-2);
+  }
+  .tr-in:focus { outline: none; border-color: var(--brand); }
+  .tr-empty { padding: 28px; text-align: center; color: var(--muted); }
+  .ed-tr .hint kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--surface-2); color: var(--text); }
+  .ed-foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .ed-foot .warn-text { color: #ffb48a; font-size: 12px; }
+  .ed-foot .spacer { flex: 1; }
+
+  /* ---------- music service: Spotify ---------- */
+  .svc-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .svc-head .svc-logo { width: 32px; height: 32px; }
+  .svc-head .svc-name { font-size: 15px; }
+  #services .svc-body { padding: 16px; }
+  .chan-head { align-items: center; }
+
+  /* home: a few themes to try right away */
+  .quick-head { padding: 12px 16px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px 16px; }
+  .qcard { display: flex; flex-direction: column; gap: 7px; padding: 6px 6px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); text-align: left; cursor: pointer; transition: border-color .15s, transform .2s var(--ease); }
+  .qcard:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+  .qcard .mock { height: 84px; }
+  .qcard > span:last-child { padding: 0 3px; font-size: 12.5px; font-weight: 500; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><img src="assets/icon.png" alt=""><b>Lyrio</b><span class="ver" id="ver">v—</span></div>
+    <nav class="nav" id="nav">
+      <button data-page="home">Home</button>
+      <button data-page="style">Style</button>
+      <button data-page="colors">Colors</button>
+      <button data-page="song">Song info</button>
+      <button data-page="lyrics">Lyrics</button>
+      <button data-page="profiles">Profiles</button>
+      <button data-page="history">History</button>
+      <button data-page="live">Live chat<span class="beta">Beta</span></button>
+      <button data-page="app">App</button>
+    </nav>
+    <div class="top-actions">
+      <a class="update" id="update" hidden target="_blank" rel="noopener"></a>
+      <span class="save" id="save"><i></i><span id="saveText">All changes saved</span></span>
+      <button class="btn" id="reset" aria-label="Reset to defaults" data-tip="Reset every setting to its default">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2.5v3h3"/></svg>
+        <span>Reset to defaults</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+<main>
+    <section id="url-section" class="reveal" data-page="home">
+      <h2>Your overlay</h2>
+      <p class="lede">Add this URL as a source in your streaming app.<span class="more">A browser source in OBS or Streamlabs, a Link source in TikTok LIVE Studio. Size it to the <b>Source size</b> under the preview.</span></p>
+      <div class="panel" style="padding:14px 16px">
+        <div class="url" style="margin-top:0"><input id="url" readonly aria-label="Overlay URL"><button class="btn" id="copyUrl">Copy</button></div>
+        <details>
+          <summary>That URL doesn't load?</summary>
+          <ul>
+            <li><span class="mono" id="alt1"></span> works when your DNS blocks localtest.me</li>
+            <li><span class="mono" id="alt2"></span> works in OBS and most browsers</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section id="themes" class="reveal" data-page="home">
+      <h2>Theme</h2>
+      <p class="lede"><span id="themeTotal"></span> ready-made looks, from plain to wow. Pick one, then fine-tune it on the other pages.</p>
+      <div class="panel">
+        <div class="current">
+        <span id="currentMock"></span>
+        <div class="info">
+          <div class="cname" id="themeState">Custom</div>
+          <div class="cdesc" id="themeDesc">Your own mix of settings.</div>
+          <div class="actions">
+            <button class="btn primary" id="openStore">Browse themes</button>
+            <button class="btn" id="surprise">Surprise me</button>
+          </div>
+        </div>
+        </div>
+        <div class="quick-head">Quick picks</div>
+        <div class="quick" id="quickThemes"></div>
+      </div>
+    </section>
+
+    <section id="profiles" class="reveal" data-page="profiles">
+      <h2>Profiles</h2>
+      <p class="lede">Save looks for different setups, like a vertical TikTok stream and a wide OBS scene.<span class="more">A profile keeps everything you set on the other pages, source width included. Each profile has its own URL, so two sources can show two looks at the same time.</span></p>
+      <div class="panel">
+        <div class="profile-add">
+          <input id="profileName" maxlength="40" placeholder="Name, e.g. TikTok vertical" aria-label="Profile name" spellcheck="false">
+          <button class="btn primary" id="saveProfile">Save current look</button>
+        </div>
+        <div id="profileList"></div>
+        <p class="profiles-empty" id="profilesEmpty">No profiles yet. Set up a look, give it a name, and save it.</p>
+      </div>
+    </section>
+
+    <section id="live" class="reveal" data-page="live">
+      <h2>Live chat<span class="beta">Beta</span></h2>
+      <p class="lede">Viewers request songs and vote to skip from your live chat, and Spotify plays them. Lyrio never posts anything.<span class="more">No login needed. Twitch's chat is open to apps; TikTok and YouTube have none, so Lyrio reads their chat the way their website shows it, and that part can stop working when they change their site.</span></p>
+      <div class="panel live-gate" id="liveGate" hidden>
+        <svg class="svc-logo gate-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+        <div class="gate-text"><b id="gateTitle">Live chat needs your own Spotify app</b><span id="gateText">Requests then play by themselves: Lyrio finds each song and adds it to Spotify's queue, and vote skip skips on Spotify. Needs Spotify Premium and about 5 minutes of setup, once.</span></div>
+        <button class="btn primary" id="gateGo">Set up Spotify</button>
+      </div>
+      <div class="panel" data-gated>
+        <div class="row"><label for="liveRequests">Song requests<span class="more">Viewers type <b>!sr song name</b>. Lyrio finds the song on Spotify and keeps it in the Requests list below, in order. <b>!wrongsong</b> takes back the viewer's own latest request (never anyone else's) until it's in Spotify's queue. Shortly before the current song ends, the next request goes to Spotify's queue, so they play by themselves. Up to 30 waiting. When it plays, the card shows who asked for it. A song Spotify can't find, or one your rules leave out, is skipped.</span></label><input id="liveRequests" type="checkbox" class="switch" data-key="liveRequests"></div>
+        <div class="row" data-needs="liveRequests"><label for="livePaused">Pause requests<span class="more">No new requests for now. Keeps the list, but takes no new requests until you switch this off. The overlay tells viewers.</span></label><input id="livePaused" type="checkbox" class="switch" data-key="livePaused"></div>
+        <div class="row" data-needs="liveRequests">
+          <label for="livePerViewer">Requests per viewer<span class="more">Songs one viewer may have waiting.</span></label>
+          <div class="ctl"><input id="livePerViewer" class="range" type="range" min="1" max="5" step="1" data-key="livePerViewer"><output class="val" data-for="livePerViewer"></output></div>
+        </div>
+        <div class="row" data-needs="liveRequests">
+          <label for="liveCooldown">Wait between requests<span class="more">How long one viewer waits before asking for another song. Off: no wait.</span></label>
+          <div class="ctl"><input id="liveCooldown" class="range" type="range" min="0" max="300" step="15" data-key="liveCooldown"><output class="val" data-for="liveCooldown"></output></div>
+        </div>
+        <div class="row" data-needs="liveRequests">
+          <label for="liveMaxMinutes">Longest song<span class="more">Songs longer than this are left out, and the Requests list says so. Off: any length.</span></label>
+          <div class="ctl"><input id="liveMaxMinutes" class="range" type="range" min="0" max="15" step="1" data-key="liveMaxMinutes"><output class="val" data-for="liveMaxMinutes"></output></div>
+        </div>
+        <div class="row" data-needs="liveRequests"><label for="liveNoExplicit">No explicit songs<span class="more">Songs Spotify marks as explicit are left out, and the Requests list says so.</span></label><input id="liveNoExplicit" type="checkbox" class="switch" data-key="liveNoExplicit"></div>
+        <div class="row" data-needs="liveRequests"><label for="liveApprove">Approve each request<span class="more">New requests wait at the top of the Requests list until you press Approve. Viewers see them on the overlay only after that.</span></label><input id="liveApprove" type="checkbox" class="switch" data-key="liveApprove"></div>
+        <div class="row stack" data-needs="liveRequests">
+          <label for="liveBlocked">Blocked words<span class="more">Requests with these words are ignored. Checked in the request, in the song Spotify finds and in the viewer's name. Separate words with commas or new lines. Spaces and dots don't hide a word: "b.a.d" counts as "bad".</span></label>
+          <textarea id="liveBlocked" class="blocked" rows="2" spellcheck="false" placeholder="word, another word"></textarea>
+        </div>
+        <div class="row"><label for="liveSkip">Vote skip<span class="more">Viewers type <b>!skip</b>. Each viewer counts once per song, however often they type it. Enough votes skips to the next song on Spotify.</span></label><input id="liveSkip" type="checkbox" class="switch" data-key="liveSkip"></div>
+        <div class="row" data-needs="liveSkip">
+          <label for="liveSkipVotes">Votes needed</label>
+          <div class="ctl"><input id="liveSkipVotes" class="range" type="range" min="2" max="30" step="1" data-key="liveSkipVotes"><output class="val" data-for="liveSkipVotes"></output></div>
+        </div>
+        <div class="row stack" data-needs="liveOn">
+          <span class="label">On the overlay<span class="more">The card keeps its size either way. One line sits between the song's times (in Lyrics only it takes turns with the song title; in Compact it's at the right end). The queue shows the whole list beside the lyrics, in Card and Lyrics only. Neither hides a lyric line.</span></span>
+          <div class="seg" data-key="liveLayout" style="align-self:flex-start"><span class="seg-thumb"></span><button data-v="row">One line</button><button data-v="side">Queue next to the lyrics</button></div>
+        </div>
+      </div>
+      <div class="panel svc" data-needs="liveOn" data-gated>
+        <div class="chan-head">
+          <span class="label">Your channels<span class="more">Add the ones you stream on, any mix. TikTok and YouTube: sign in, and Lyrio fills in your own channel; signing out removes it. Twitch: type your channel. Lyrio notices within seconds when you go live, or looks right away with Check now. You sign in on TikTok's or Google's own page, so Lyrio never sees your password; the sign-in stays on this PC until you sign out.</span></span>
+          <button class="btn small" id="liveCheck">Check now</button>
+        </div>
+        <div class="svc-list chan-list" role="tablist" aria-label="Your channels">
+          <button class="service chan" role="tab" data-chan="tiktok" aria-selected="true" aria-controls="ch-tiktok">
+            <svg class="svc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+            <span class="svc-name">TikTok<small id="cs-tiktok">Not set</small></span>
+            <span class="chan-dot" id="cd-tiktok" data-s="off"></span>
+          </button>
+          <button class="service chan" role="tab" data-chan="youtube" aria-selected="false" aria-controls="ch-youtube">
+            <svg class="svc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M9.545 15.568V8.432L15.818 12z"/><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            <span class="svc-name">YouTube<small id="cs-youtube">Not set</small></span>
+            <span class="chan-dot" id="cd-youtube" data-s="off"></span>
+          </button>
+          <button class="service chan" role="tab" data-chan="twitch" aria-selected="false" aria-controls="ch-twitch">
+            <svg class="svc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#9146FF" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
+            <span class="svc-name">Twitch<small id="cs-twitch">Not set</small></span>
+            <span class="chan-dot" id="cd-twitch" data-s="off"></span>
+          </button>
+        </div>
+        <div class="svc-body chan-body" id="ch-tiktok" role="tabpanel">
+          <div class="live-user"><span class="at">tiktok.com/@</span><input id="liveTiktok" readonly tabindex="-1" placeholder="sign in to add your channel" aria-label="TikTok account"><span class="live-state" id="st-tiktok" data-s="off"><i></i><span>Off</span></span><button class="btn small sign" data-sign="tiktok">Sign in</button></div>
+        </div>
+        <div class="svc-body chan-body" id="ch-youtube" role="tabpanel" hidden>
+          <div class="live-user"><span class="at">youtube.com/@</span><input id="liveYoutube" readonly tabindex="-1" placeholder="sign in to add your channel" aria-label="YouTube account"><span class="live-state" id="st-youtube" data-s="off"><i></i><span>Off</span></span><button class="btn small sign" data-sign="youtube">Sign in</button></div>
+        </div>
+        <div class="svc-body chan-body" id="ch-twitch" role="tabpanel" hidden>
+          <div class="live-user"><span class="at">twitch.tv/</span><input id="liveTwitch" data-plat="liveTwitch" maxlength="25" spellcheck="false" autocomplete="off" placeholder="channel" aria-label="Twitch channel"><span class="live-state" id="st-twitch" data-s="off"><i></i><span>Off</span></span></div>
+        </div>
+      </div>
+      <div class="panel reqs" data-gated>
+        <div class="hist-head"><b>Requests</b><span class="more">Drag a request to change the order. <b>Play now</b> plays it right away (after any song you queued in Spotify yourself). The first one goes to Spotify's queue shortly before the current song ends; from then on it can't be moved, and Remove only takes it off this list: apps can't take songs out of Spotify's queue.</span><span class="hint" id="liveCount"></span><button class="btn small" id="liveClear">Clear all</button></div>
+        <ul class="live-list approve" id="liveApproveList"></ul>
+        <ol class="live-list" id="liveList"></ol>
+        <p class="profiles-empty" id="liveEmpty">No requests yet.</p>
+        <p class="live-problem" id="liveProblem" hidden></p>
+      </div>
+    </section>
+
+    <section id="songHistory" class="reveal" data-page="history">
+      <h2>Song history</h2>
+      <p class="lede">Every song that played for 30 seconds or more, grouped by session.<span class="more">Songs count while Lyrio is running. Copy a session's list for your stream description, or look up the song chat is asking about.</span></p>
+      <div id="histList"></div>
+      <p class="panel profiles-empty" id="histEmpty">Nothing yet. Play a song for half a minute and it shows up here.</p>
+      <div class="hist-foot"><button class="btn small" id="histClear">Clear history</button></div>
+    </section>
+
+    <section id="layout" class="reveal" data-page="style">
+      <h2>Layout</h2>
+      <p class="lede">How the overlay is put together.</p>
+      <div class="panel">
+        <div class="row">
+          <span class="label">Style<span class="more">Card shows the cover, the song and the lyrics. Compact is one small row. Lyrics only drops the cover. Vertical stacks everything for 9:16 streams; a source width around 400 fits well.</span></span>
+          <div class="seg" data-key="layout"><span class="seg-thumb"></span><button data-v="card">Card</button><button data-v="compact">Compact</button><button data-v="lyrics">Lyrics only</button><button data-v="vertical">Vertical</button></div>
+        </div>
+        <div class="row" data-needs="isVertical">
+          <label for="vCover">Cover size<span class="more">Smaller makes the card shorter. Vertical layout only. Pick the size that fits your stream's layout.</span></label>
+          <div class="ctl"><input id="vCover" class="range" type="range" min="10" max="70" step="1" data-key="vCover"><output class="val" data-for="vCover"></output></div>
+        </div>
+        <div class="row stack">
+          <span class="label">Font<span class="more">All of them ship with Windows.</span></span>
+          <div class="chips" data-key="font" id="fontChips"></div>
+        </div>
+        <div class="row">
+          <label for="radius">Corner radius</label>
+          <div class="ctl"><input id="radius" class="range" type="range" min="0" max="40" step="1" data-key="radius"><output class="val" data-for="radius"></output></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="background" class="reveal" data-page="style">
+      <h2>Background</h2>
+      <p class="lede">What sits behind the text.</p>
+      <div class="panel">
+        <div class="row">
+          <span class="label">Card background</span>
+          <div class="seg" data-key="background"><span class="seg-thumb"></span><button data-v="blur">Blurred cover</button><button data-v="solid">Color</button><button data-v="gradient">Gradient</button><button data-v="none">None</button></div>
+        </div>
+        <div class="row" data-needs="bgVisible">
+          <span class="label">Card color<span class="more">The gradient's first color, and what shows around a blurred cover.</span></span>
+          <div class="color-field"><button class="swatch pick" data-pick="bgColor" aria-label="Pick the card color"></button><input class="hex" data-hex="bgColor" spellcheck="false" maxlength="7" aria-label="Card color as hex"></div>
+        </div>
+        <div class="row" data-needs="isGradient">
+          <span class="label">Gradient end</span>
+          <div class="color-field"><button class="swatch pick" data-pick="bgColor2" aria-label="Pick the gradient end color"></button><input class="hex" data-hex="bgColor2" spellcheck="false" maxlength="7" aria-label="Gradient end color as hex"></div>
+        </div>
+        <div class="row" data-needs="bgVisible">
+          <label for="bgOpacity">Opacity</label>
+          <div class="ctl"><input id="bgOpacity" class="range" type="range" min="0.2" max="1" step="0.05" data-key="bgOpacity"><output class="val" data-for="bgOpacity"></output></div>
+        </div>
+        <div class="row">
+          <span class="label">Frame<span class="more">Glow uses the accent color.</span></span>
+          <div class="seg" data-key="border"><span class="seg-thumb"></span><button data-v="none">None</button><button data-v="line">Line</button><button data-v="glow">Glow</button></div>
+        </div>
+        <div class="row stack">
+          <span class="label">Effect<span class="more">Moving decoration behind the text.</span></span>
+          <div class="chips" data-key="effect" id="effectChips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="color" class="reveal" data-page="colors">
+      <h2>Color</h2>
+      <p class="lede">Accent for the progress bar and equalizer. <b>From cover</b> picks it from the album art.</p>
+      <div class="panel">
+        <div class="swatches" id="swatches">
+          <button class="swatch auto" data-c="auto">From cover</button>
+          <button class="swatch" data-c="#ffffff" style="--c:#ffffff" aria-label="White"></button>
+          <button class="swatch" data-c="#ffb21e" style="--c:#ffb21e" aria-label="Amber"></button>
+          <button class="swatch" data-c="#ff6b4a" style="--c:#ff6b4a" aria-label="Coral"></button>
+          <button class="swatch" data-c="#ff4f9a" style="--c:#ff4f9a" aria-label="Pink"></button>
+          <button class="swatch" data-c="#8b7bff" style="--c:#8b7bff" aria-label="Violet"></button>
+          <button class="swatch" data-c="#4cc9f0" style="--c:#4cc9f0" aria-label="Sky"></button>
+          <button class="swatch" data-c="#9fe870" style="--c:#9fe870" aria-label="Lime"></button>
+          <button class="swatch custom" id="swCustom" data-pick="accent" aria-label="Pick any color"></button>
+        </div>
+        <div class="row">
+          <label for="hex">Accent hex</label>
+          <input id="hex" class="hex" data-hex="accent" spellcheck="false" placeholder="auto" maxlength="7">
+        </div>
+        <div class="row">
+          <span class="label">Text color</span>
+          <div class="color-field"><button class="swatch pick" data-pick="textColor" aria-label="Pick the text color"></button><input class="hex" data-hex="textColor" spellcheck="false" maxlength="7" aria-label="Text color as hex"></div>
+        </div>
+        <div class="row">
+          <label for="accentLyrics">Color the active lyric line</label>
+          <input id="accentLyrics" type="checkbox" class="switch" data-key="accentLyrics">
+        </div>
+        <div class="row">
+          <label for="textGlow">Glow<span class="more">A soft accent glow on the title and the line being sung.</span></label>
+          <input id="textGlow" type="checkbox" class="switch" data-key="textGlow">
+        </div>
+      </div>
+    </section>
+
+    <section id="song" class="reveal" data-page="song">
+      <h2>Song info</h2>
+      <p class="lede">The title area of the card.</p>
+      <div class="panel">
+        <div class="row"><label for="showCover">Album art</label><input id="showCover" type="checkbox" class="switch" data-key="showCover"></div>
+        <div class="row" data-needs="showCover">
+          <label for="spin">Spin like a record<span class="more">Makes the cover round and turns it while the song plays.</span></label>
+          <input id="spin" type="checkbox" class="switch" data-key="spin">
+        </div>
+        <div class="row" data-needs="showCover">
+          <label for="artRadius">Album art corners<span class="more">All the way up makes it round.</span></label>
+          <div class="ctl"><input id="artRadius" class="range" type="range" min="0" max="36" step="1" data-key="artRadius"><output class="val" data-for="artRadius"></output></div>
+        </div>
+        <div class="row"><label for="showProgress">Progress and time</label><input id="showProgress" type="checkbox" class="switch" data-key="showProgress"></div>
+        <div class="row">
+          <label for="marquee">Scroll long titles<span class="more">When off, long titles end in "…".</span></label>
+          <input id="marquee" type="checkbox" class="switch" data-key="marquee">
+        </div>
+      </div>
+    </section>
+
+    <section id="lyrics" class="reveal" data-page="lyrics">
+      <h2>Lyrics</h2>
+      <p class="lede">Synced lyrics, found automatically.<span class="more">From your own files first, then LRCLIB, then NetEase. Only a match with the same title, artist and length counts, so a live or other version never shows the wrong words.</span></p>
+      <div class="panel">
+        <div class="row"><label for="lyricsOn">Show lyrics</label><input id="lyricsOn" type="checkbox" class="switch" data-key="lyrics"></div>
+        <div class="row" data-needs="lyrics">
+          <span class="label">Visible lines</span>
+          <div class="seg" data-key="lines"><span class="seg-thumb"></span><button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button></div>
+        </div>
+        <div class="row" data-needs="lyrics">
+          <label for="lyricSize">Text size</label>
+          <div class="ctl"><input id="lyricSize" class="range" type="range" min="14" max="40" step="1" data-key="lyricSize"><output class="val" data-for="lyricSize"></output></div>
+        </div>
+        <div class="row" data-needs="lyrics">
+          <label for="karaoke">Word-by-word fill<span class="more">Only for lyrics with word timing (enhanced .lrc).</span></label>
+          <input id="karaoke" type="checkbox" class="switch" data-key="karaoke">
+        </div>
+        <div class="row" data-needs="lyrics">
+          <label for="translation">Show translations<span class="more">Shown smaller, under each line. From your own lyric files. Type them in the lyrics editor's Translate tab; in an .lrc file, a line with the same time as the one above it is its translation.</span></label>
+          <input id="translation" type="checkbox" class="switch" data-key="translation">
+        </div>
+        <div class="row" data-needs="lyrics">
+          <label for="netease">Backup source: NetEase<span class="more">Used when LRCLIB has nothing. Looks on NetEase Cloud Music, which is strong on Asian songs. Sends the song's title and artist there.</span></label>
+          <input id="netease" type="checkbox" class="switch" data-key="netease">
+        </div>
+        <div class="row" data-needs="lyrics">
+          <label for="offset">Timing<span class="more">Plus shows lyrics earlier, minus later.</span></label>
+          <div class="ctl">
+            <button class="btn small" data-step="-100" aria-label="100 ms later">−</button>
+            <input id="offset" class="range" type="range" min="-3000" max="3000" step="50" data-key="offset" style="width:104px">
+            <button class="btn small" data-step="100" aria-label="100 ms earlier">+</button>
+            <output class="val" data-for="offset"></output>
+          </div>
+        </div>
+      </div>
+      <div class="panel feature" style="margin-top:12px">
+        <span class="label">Lyrics editor<span class="more">Make or fix lyrics for the song that's playing. Paste the words, tap along as the song plays, save. Translations go in its Translate tab.</span><span class="hint">This song's file: <span class="mono" id="lrcFile" style="display:inline">—</span> <button class="btn small" id="copyFile" style="margin-left:4px">Copy name</button></span></span>
+        <button class="btn primary" id="openEditor">Open editor</button>
+      </div>
+    </section>
+
+    <section id="services" class="reveal" data-page="app">
+      <h2>Music service</h2>
+      <p class="lede">Lyrio follows Spotify.<span class="more">Of the big music services, only Spotify lets an app like Lyrio see what plays on any of your devices and add songs to the queue, which live chat needs. So Lyrio sticks with Spotify for now.</span></p>
+      <div class="panel svc">
+        <div class="svc-head">
+          <svg class="svc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+          <span class="svc-name">Spotify<small id="spTile">On this PC</small></span>
+        </div>
+        <div class="svc-body" id="svc-spotify">
+          <div class="modes">
+            <div class="mode on" id="modePc">
+              <div class="mode-top">This PC<span class="pill">In use</span></div>
+              <p>The Spotify desktop app on this PC.</p>
+              <ul class="perks"><li class="yes">Spotify Free or Premium</li><li class="yes">No setup</li><li class="no">Live chat requests and vote skip</li><li class="no">Spotify on your phone or other devices</li></ul>
+              <ul class="needs"><li>Spotify desktop app</li></ul>
+            </div>
+            <div class="mode" id="modeApp">
+              <div class="mode-top">Your Spotify app<span class="pill">Optional</span></div>
+              <p>Your Spotify account, on any device.</p>
+              <ul class="perks"><li class="yes">Live chat: requests play by themselves, vote skip</li><li class="yes">Phone, console or another PC</li><li class="yes">Exact timing and Spotify's covers</li></ul>
+              <ul class="needs"><li>Spotify Premium</li><li>5 minutes of setup, once</li></ul>
+            </div>
+          </div>
+          <button class="adv-toggle" aria-expanded="false" aria-controls="spAdvanced">
+            <span>Advanced<small>Connect your own Spotify app</small></span>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="adv-body" id="spAdvanced" hidden>
+            <ol class="steps">
+              <li><span>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>, sign in and press <b>Create app</b>. Name and description can be anything.</span></li>
+              <li><span>Add this <b>Redirect URI</b>, tick <b>Web API</b> under APIs used, then save.
+                <span class="copy-field"><code id="spRedirect"></code><button class="btn small" id="spCopy">Copy</button></span></span></li>
+              <li><span>Copy the app's <b>Client ID</b> from its Settings, paste it here and press <b>Connect</b>. Spotify opens in your browser and asks you to allow Lyrio.</span></li>
+            </ol>
+            <div class="url"><input id="spClient" placeholder="Client ID" spellcheck="false" autocomplete="off" maxlength="32" aria-label="Spotify Client ID"><button class="btn primary" id="spConnect">Connect</button></div>
+            <p class="adv-state" id="spState">Not connected.</p>
+            <p class="adv-note">Privacy and removal<span class="more">Sign-in happens on Spotify's page, so Lyrio never sees your password. Lyrio keeps the sign-in encrypted on this PC. Without your own app nothing breaks: Lyrio uses Spotify on this PC. Remove Lyrio anytime at spotify.com/account/apps.</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="behavior" class="reveal" data-page="app">
+      <h2>Behavior</h2>
+      <p class="lede">When the overlay shows itself.</p>
+      <div class="panel">
+        <div class="row"><label for="hideOnPause">Hide when paused<span class="more">Hides the card while the song is paused. Also hides the "No music playing" card that shows when Spotify is closed or hasn't played anything yet.</span></label><input id="hideOnPause" type="checkbox" class="switch" data-key="hideOnPause"></div>
+        <div class="row" data-needs="hideOnPause">
+          <label for="hideDelay">After being paused for</label>
+          <div class="ctl"><input id="hideDelay" class="range" type="range" min="0" max="60" step="1" data-key="hideDelay"><output class="val" data-for="hideDelay"></output></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="app" class="reveal" data-page="app">
+      <h2>App</h2>
+      <p class="lede">Lyrio itself.</p>
+      <div class="panel">
+        <div class="row">
+          <label for="autostart">Start with Windows<span class="more">Runs in the tray after you sign in.</span></label>
+          <input id="autostart" type="checkbox" class="switch">
+        </div>
+        <div class="row">
+          <label for="checkUpdates">Check for updates<span class="more">Twice a day, from GitHub. Nothing about you is sent. When a new version is out, a copy installed with the installer updates with one click.</span></label>
+          <input id="checkUpdates" type="checkbox" class="switch" data-key="checkUpdates">
+        </div>
+        <div class="row">
+          <span class="label">Lyrics folder<span class="more">Your own .lrc files live here.</span></span>
+          <button class="btn small" id="openFolder">Open folder</button>
+        </div>
+        <div class="row">
+          <span class="label">Backup<span class="more">Everything you made, in one .zip. Your settings, profiles, song history and lyric files. Keep it safe, or restore it on another PC or after reinstalling Windows.</span></span>
+          <div class="ctl"><button class="btn small" id="backupSave">Save backup</button><button class="btn small" id="backupRestore">Restore</button></div>
+        </div>
+      </div>
+    </section>
+
+    <footer data-page="app">Lyrio <span id="ver2"></span> (say “LEER-ee-oh”, like lyric + o) · made by <b>AmertaNestapa</b> · lyrics from <a href="https://lrclib.net" target="_blank" rel="noopener" style="color:inherit">LRCLIB</a> · MIT license</footer>
+</main>
+
+<aside class="preview" aria-label="Preview">
+  <div class="pv-head">
+    <h2>Preview</h2>
+    <div class="seg" id="previewBg"><span class="seg-thumb"></span><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light">Light</button><button data-v="checker">Transparent</button></div>
+  </div>
+  <div class="stage" id="stage" data-bg="dark"><div class="frame-box" id="frameBox"><iframe id="preview" src="/?preview=1" title="Overlay preview"></iframe></div></div>
+  <div class="pv-width">
+    <label for="pw">Source width<span class="more">The dashed outline is the edge of the source in your streaming app, and the card fills it edge to edge. Give the source in OBS or TikTok LIVE Studio the <b>Source size</b> shown below, as a custom resolution.</span></label>
+    <input id="pw" class="range" type="range" min="240" max="1920" step="10" data-key="sourceWidth">
+    <output class="val" id="pwOut">600 px</output>
+  </div>
+  <dl class="pv-info">
+    <div><dt>Now playing</dt><dd id="np">—</dd></div>
+    <div><dt>Lyrics</dt><dd><span class="tag" id="lrcSource">—</span></dd></div>
+    <div><dt>Source size</dt><dd id="fit">—</dd></div>
+  </dl>
+</aside>
+</div>
+
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <div class="ed-head">
+    <h3 id="edTitle">Lyrics editor</h3>
+    <span class="song" id="edSong">—</span>
+    <div class="seg x" id="edMode"><span class="seg-thumb"></span><button data-v="sync" aria-pressed="true">Sync</button><button data-v="translate">Translate</button></div>
+    <button class="btn small" id="edClose" aria-label="Close">Close</button>
+  </div>
+  <div class="ed-tr" id="edTr" hidden>
+    <div class="ed-tools">
+      <button class="btn small" id="trCopy">Copy original</button>
+      <button class="btn small" id="trImport">Import translation</button>
+      <button class="btn small" id="trExport">Export translation</button>
+      <input type="file" id="trFile" accept=".txt,.lrc,text/plain" hidden>
+      <span class="tr-count" id="trCount"></span>
+    </div>
+    <div class="tr-head"><span></span><span>Original</span><span>Translation</span></div>
+    <div class="tr-list" id="trList"></div>
+    <p class="hint"><kbd>Enter</kbd> jumps to the next line. Paste several lines into one box and they fill the boxes below it.
+      <b>Copy original</b> gives the plain lyrics, one line per row, ready for a translator; <b>Import</b> reads a .txt with one translation per line (or a translated .lrc).
+      <span id="trOff" hidden>Translations are switched off for the overlay: turn on <i>Show translations</i> on the Lyrics page.</span></p>
+  </div>
+  <div class="ed-body" id="edBody">
+    <div class="ed-text">
+      <div class="ed-tools">
+        <button class="btn small" id="edLoad">Load current lyrics</button>
+        <button class="btn small" id="edStrip">Remove all times</button>
+        <button class="btn small" data-shift="-100">All −0.1 s</button>
+        <button class="btn small" data-shift="100">All +0.1 s</button>
+      </div>
+      <textarea id="lrcText" spellcheck="false" placeholder="Paste the lyrics here, one line per row.&#10;&#10;Then play the song from the start and press Tap (or Space) as each line begins.&#10;You can also type times yourself: [01:23.45] line"></textarea>
+    </div>
+    <div class="ed-tap">
+      <div class="clock" id="edClock">00:00.00<small>Song position</small></div>
+      <div class="cue">
+        <div class="prev" id="edPrev"></div>
+        <div class="next" id="edNext">—</div>
+        <div class="count" id="edCount"></div>
+      </div>
+      <button class="tap" id="edTap">Tap <kbd>Space</kbd></button>
+      <div class="ed-tools">
+        <button class="btn small" id="edUndo">Undo last tap</button>
+        <button class="btn small" id="edRestart">Start from first line</button>
+      </div>
+      <div class="keys"><kbd>Space</kbd> tap the next line · <kbd>Backspace</kbd> undo<br>Click outside the text box first so the keys reach the editor.<br>Translations: open the <b>Translate</b> tab at the top.</div>
+    </div>
+  </div>
+  <div class="ed-foot">
+    <span class="warn-text" id="edWarn"></span>
+    <span class="spacer"></span>
+    <span class="hint" id="edFile"></span>
+    <button class="btn primary" id="edSave">Save lyrics</button>
+  </div>
+</dialog>
+
+<dialog id="store" class="store" aria-labelledby="storeTitle">
+  <div class="store-head">
+    <div class="store-title">
+      <h3 id="storeTitle">Theme store</h3>
+      <span class="count" id="storeCount"></span>
+      <button class="btn small x" id="storeClose">Close</button>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6 14 14"/></svg>
+      <input id="storeSearch" type="search" placeholder="Search: neon, cozy, rain, christmas, light…" autocomplete="off" spellcheck="false" aria-label="Search themes">
+      <kbd>/</kbd>
+    </label>
+    <div class="filters">
+      <div class="seg" id="levelSeg"><span class="seg-thumb"></span><button data-v="0" aria-pressed="true">All</button><button data-v="1">Calm</button><button data-v="2">Lively</button><button data-v="3">Wow</button></div>
+      <div class="chips" id="tagChips"></div>
+    </div>
+  </div>
+  <div class="store-body" id="storeBody"></div>
+  <div class="store-foot">
+    <span class="picked" id="storePicked">Click a theme to try it in the preview. Your stream only changes when you press Use theme.</span>
+    <button class="btn" id="storeCancel">Cancel</button>
+    <button class="btn primary" id="storeUse" disabled>Use theme</button>
+  </div>
+</dialog>
+
+<div class="cpick" id="cpick" role="dialog" aria-label="Pick a color" hidden>
+  <div class="cp-sv" id="cpSv" tabindex="0" aria-label="Saturation and brightness: arrow keys"><i id="cpSvDot"></i></div>
+  <div class="cp-hue" id="cpHue" tabindex="0" aria-label="Hue: arrow keys"><i id="cpHueDot"></i></div>
+  <div class="cp-foot"><span class="cp-chip" id="cpChip"></span><input class="hex" id="cpHex" maxlength="7" spellcheck="false" aria-label="Color as hex"><button class="btn small primary" id="cpDone">Done</button></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const D = window.LYRIO_DEFAULTS;
+const THEMES = window.LYRIO_THEMES;
+const $ = id => document.getElementById(id);
+const $$ = sel => [...document.querySelectorAll(sel)];
+const frame = $('preview');
+const PORT = location.port || 80;
+const SWATCHES = $$('.swatch[data-c]').map(s => s.dataset.c);
+let S = { ...D };
+let saveTimer;
+
+const cast = (k, v) => typeof D[k] === 'number' ? Number(v) : typeof D[k] === 'boolean' ? v === true || v === 'true' : String(v);
+const FORMAT = {
+  bgOpacity: v => Math.round(v * 100) + '%',
+  radius: v => v + ' px',
+  artRadius: v => (v >= 36 ? 'round' : v + ' px'),
+  liveSkipVotes: v => v + ' votes',
+  livePerViewer: v => (v === 1 ? '1 song' : v + ' songs'),
+  liveCooldown: v => (!v ? 'Off' : v < 60 ? v + ' s' : v % 60 ? `${Math.floor(v / 60)} min ${v % 60} s` : v / 60 + ' min'),
+  liveMaxMinutes: v => (!v ? 'Off' : v + ' min'),
+  vCover: v => v + '%',
+  lyricSize: v => v + ' px',
+  offset: v => (v > 0 ? '+' : '') + v + ' ms',
+  hideDelay: v => v + ' s',
+};
+const SOURCE = { local: 'Your file', lrclib: 'LRCLIB', netease: 'NetEase', plain: 'Untimed only, sync it in the editor', none: 'Not found', loading: 'Searching…', demo: 'Demo' };
+const toMs = (m, s) => (Number(m) * 60 + Number(s)) * 1000;
+const lrcTime = ms => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${((ms % 60000) / 1000).toFixed(2).padStart(5, '0')}`;
+const status = () => (frame.contentWindow && frame.contentWindow.lyrio) || {};
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+}
+
+// ---------- controls ----------
+function paintRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+
+function moveThumb(seg) {
+  const on = seg.querySelector('button[aria-pressed="true"]');
+  const thumb = seg.querySelector('.seg-thumb');
+  thumb.style.opacity = on ? 1 : 0;
+  if (!on) return;
+  thumb.style.width = on.offsetWidth + 'px';
+  thumb.style.transform = `translateX(${on.offsetLeft - 3}px)`;
+}
+
+function render() {
+  for (const el of $$('[data-key]')) {
+    const k = el.dataset.key;
+    if (el.classList.contains('seg') || el.classList.contains('chips')) {
+      for (const b of el.querySelectorAll('button')) b.setAttribute('aria-pressed', String(cast(k, b.dataset.v) === S[k]));
+      if (el.classList.contains('seg')) moveThumb(el);
+    } else if (el.type === 'checkbox') {
+      el.checked = S[k];
+    } else {
+      el.value = S[k];
+      paintRange(el);
+    }
+  }
+  for (const o of $$('output[data-for]')) o.textContent = FORMAT[o.dataset.for](S[o.dataset.for]);
+
+  const accent = String(S.accent).toLowerCase();
+  const custom = accent !== 'auto' && !SWATCHES.includes(accent);
+  for (const sw of $$('.swatch[data-c]')) sw.setAttribute('aria-pressed', String(sw.dataset.c === accent));
+  $('swCustom').setAttribute('aria-pressed', String(custom));
+  if (custom) $('swCustom').style.setProperty('--c', accent);
+  for (const el of $$('[data-hex]')) if (document.activeElement !== el) el.value = S[el.dataset.hex] === 'auto' ? '' : S[el.dataset.hex];
+  for (const el of $$('[data-plat]')) if (document.activeElement !== el) el.value = S[el.dataset.plat];
+  if (document.activeElement !== $('liveBlocked')) $('liveBlocked').value = S.liveBlocked;
+  for (const el of $$('.swatch.pick')) el.style.setProperty('--c', S[el.dataset.pick]);
+
+  const match = currentThemeId();
+  $('themeState').textContent = match ? THEMES[match].name : 'Custom';
+  $('themeDesc').textContent = match ? THEMES[match].desc : 'Your own mix of settings.';
+  $('currentMock').replaceChildren(themeMock(S));
+
+  const flags = { ...S, bgVisible: S.background !== 'none', isGradient: S.background === 'gradient', liveOn: S.liveRequests || S.liveSkip, isVertical: S.layout === 'vertical' };
+  for (const row of $$('[data-needs]')) row.classList.toggle('off', !flags[row.dataset.needs]);
+  if (typeof profiles !== 'undefined') renderProfiles();   // refresh the "In use" tags
+  fitPreview();                                             // the source width may have changed
+}
+
+// look: what the preview shows. Normally the saved settings; the theme store passes a theme to try.
+const pushPreview = (look = S) => frame.contentWindow && frame.contentWindow.postMessage({ lyrio: look }, location.origin);
+
+function setSaveState(text, cls) {
+  $('saveText').textContent = text;
+  $('save').className = 'save ' + (cls || '');
+}
+
+function commit() {
+  render();
+  pushPreview();
+  setSaveState('Saving…', 'busy');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 300);
+}
+function set(k, v) { S[k] = v; commit(); }
+
+async function save() {
+  try {
+    const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+    r.ok ? setSaveState('All changes saved') : setSaveState("Couldn't save", 'err');
+  } catch {
+    setSaveState("Lyrio isn't running", 'err');
+  }
+}
+
+// ---------- themes ----------
+const META = window.LYRIO_THEME_META;
+const LEVEL = { 1: 'Calm', 2: 'Lively', 3: 'Wow' };
+const themeValues = id => { const v = { ...THEMES[id] }; for (const k of META) delete v[k]; return v; };
+const currentThemeId = () => Object.keys(THEMES).find(id => Object.entries(themeValues(id)).every(([k, v]) => S[k] === v)) || null;
+
+// A tiny static drawing of a look. Works for a theme or for the current settings (same keys).
+function themeMock(t) {
+  const mock = document.createElement('span');
+  const fx = window.LYRIO_FX[t.effect];
+  mock.className = [
+    'mock', 'm-' + t.layout, 'mbg-' + t.background, 'mf-' + t.font, 'mbd-' + t.border,
+    fx ? 'mfx-tiles' : 'mfx-' + t.effect, t.accentLyrics && 'mal', t.textGlow && 'mglow', t.spin && t.showCover && 'mspin',
+  ].filter(Boolean).join(' ');
+  const css = {
+    '--r': Math.round(t.radius * .35) + 'px', '--o': t.bgOpacity, '--a': t.accent === 'auto' ? '#f0b35a' : t.accent,
+    '--ar': Math.round(t.artRadius * .3) + 'px', '--bgc': t.bgColor, '--bgc2': t.bgColor2, '--fg': t.textColor,
+  };
+  if (fx) Object.assign(css, { '--fxi': fx.img, '--fxw': fx.w * .45 + 'px', '--fxh': fx.h * .45 + 'px' });
+  for (const [k, v] of Object.entries(css)) mock.style.setProperty(k, v);
+  const head = t.layout === 'lyrics'
+    ? '<span class="mcap">Song title — Artist</span>'
+    : `<span class="mh">${t.showCover ? '<span class="mart"></span>' : ''}<span class="mm"><span class="mt">Song title</span>${t.layout === 'card' || t.layout === 'vertical' ? '<span class="ma">Artist</span>' : ''}<span class="mp"><i></i></span></span></span>`;
+  const many = t.lines > 1;
+  const lyrics = t.layout === 'compact' ? ''
+    : `<span class="ml">${many ? '<span class="dim">the line before</span>' : ''}<span class="act">every word fills in</span>${many ? '<span class="dim">the next line</span>' : ''}</span>`;
+  mock.innerHTML = `<span class="mc"><span class="mbg"></span>${head}${lyrics}</span>`;   // constant markup only
+  return mock;
+}
+
+// Font and effect choices, each label drawn in its own font.
+for (const [v, label] of Object.entries(window.LYRIO_FONTS)) {
+  const b = document.createElement('button');
+  b.dataset.v = v;
+  b.textContent = label;
+  b.className = 'f-' + v;
+  $('fontChips').append(b);
+}
+for (const [v, label] of Object.entries(window.LYRIO_EFFECTS)) {
+  const b = document.createElement('button');
+  b.dataset.v = v;
+  b.textContent = label;
+  $('effectChips').append(b);
+}
+
+// ---------- theme store ----------
+// Clicking a card only previews it; "Use theme" saves. Closing any other way puts the preview back.
+const storeCards = new Map();
+let storePick = null, storeLevel = 0, storeTag = null, storeApplied = false;
+const TAGS = [...new Set(Object.values(THEMES).flatMap(t => t.tags))].sort();
+$('themeTotal').textContent = Object.keys(THEMES).length;
+
+for (const [id, t] of Object.entries(THEMES)) {
+  const b = document.createElement('button');
+  b.className = 'tcard';
+  b.dataset.theme = id;
+  b.dataset.tip = `URL: ?theme=${id}`;
+  b.append(themeMock(t));
+  const top = document.createElement('span');
+  top.className = 'top';
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = t.name;
+  const lvl = document.createElement('span');
+  lvl.className = 'lvl' + (t.level === 3 ? ' wow' : '');
+  top.append(name, lvl);
+  const desc = document.createElement('span');
+  desc.className = 'desc';
+  desc.textContent = t.desc;
+  b.append(top, desc);
+  storeCards.set(id, b);
+}
+// Home: a few themes to try right away (two of each level); a click opens the store with it in the preview.
+for (const l of [1, 2, 3]) {
+  for (const [id, t] of Object.entries(THEMES).filter(([, t]) => t.level === l).slice(0, 2)) {
+    const b = document.createElement('button');
+    b.className = 'qcard';
+    b.append(themeMock(t), Object.assign(document.createElement('span'), { textContent: t.name }));
+    b.addEventListener('click', () => openStore(id));
+    $('quickThemes').append(b);
+  }
+}
+for (const tag of TAGS) {
+  const b = document.createElement('button');
+  b.dataset.tag = tag;
+  b.textContent = tag[0].toUpperCase() + tag.slice(1);
+  $('tagChips').append(b);
+}
+
+function renderStore() {
+  const words = $('storeSearch').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const inUse = currentThemeId();
+  const hits = Object.entries(THEMES).filter(([id, t]) =>
+    (!storeLevel || t.level === storeLevel) && (!storeTag || t.tags.includes(storeTag)) &&
+    words.every(w => `${id} ${t.name} ${t.desc} ${t.tags.join(' ')} ${LEVEL[t.level]}`.toLowerCase().includes(w)));
+  $('storeCount').textContent = `${hits.length} of ${storeCards.size}`;
+  for (const [id, card] of storeCards) {
+    card.setAttribute('aria-pressed', String(id === storePick));
+    const lvl = card.querySelector('.lvl');
+    lvl.textContent = id === inUse ? 'In use' : LEVEL[THEMES[id].level];
+    lvl.classList.toggle('inuse', id === inUse);
+  }
+  const body = $('storeBody');
+  if (!hits.length) {
+    body.innerHTML = '<div class="empty">No themes match that.<br><button class="btn" id="storeClear">Clear search and filters</button></div>';
+    return;
+  }
+  // Plain browsing is grouped calm → lively → wow; searching or filtering shows one flat grid.
+  const grouped = !words.length && !storeLevel && !storeTag;
+  const blocks = grouped ? [1, 2, 3].map(l => [l, hits.filter(([, t]) => t.level === l)]) : [[0, hits]];
+  body.replaceChildren(...blocks.flatMap(([l, list]) => {
+    const grid = document.createElement('div');
+    grid.className = 'store-grid';
+    grid.append(...list.map(([id]) => storeCards.get(id)));
+    if (!l) return [grid];
+    const head = document.createElement('div');
+    head.className = 'store-group';
+    head.innerHTML = `<b>${LEVEL[l]}</b><span>${['', 'Quiet and clean', 'Color, type and character', 'Animated and glowing'][l]}</span>`;
+    return [head, grid];
+  }));
+}
+
+function storeSelect(id) {
+  storePick = id;
+  const t = THEMES[id];
+  pushPreview({ ...S, ...themeValues(id) });
+  $('storePicked').innerHTML = '';
+  const b = document.createElement('b');
+  b.textContent = t.name;
+  $('storePicked').append('Previewing ', b, ` · ${LEVEL[t.level]} · ${t.tags.join(', ')}`);
+  $('storeUse').disabled = false;
+  renderStore();
+}
+
+function resetStoreFilters() {
+  $('storeSearch').value = '';
+  storeLevel = 0;
+  storeTag = null;
+  for (const b of $('levelSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === '0'));
+  moveThumb($('levelSeg'));
+  for (const b of $('tagChips').children) b.setAttribute('aria-pressed', 'false');
+}
+
+function openStore(pick) {
+  storeApplied = false;
+  storePick = null;
+  resetStoreFilters();   // every visit starts from the full catalog
+  $('storeUse').disabled = true;
+  $('storePicked').textContent = 'Click a theme to try it in the preview. Your stream only changes when you press Use theme.';
+  renderStore();
+  $('store').showModal();
+  moveThumb($('levelSeg'));   // can only be measured once the dialog is visible
+  if (pick) {
+    storeSelect(pick);
+    storeCards.get(pick).scrollIntoView({ block: 'center' });
+  } else {
+    $('storeSearch').focus();
+  }
+}
+
+$('openStore').addEventListener('click', () => openStore());
+$('surprise').addEventListener('click', () => {
+  const ids = Object.keys(THEMES).filter(id => id !== currentThemeId());
+  openStore(ids[Math.floor(Math.random() * ids.length)]);
+});
+$('storeClose').addEventListener('click', () => $('store').close());
+$('storeCancel').addEventListener('click', () => $('store').close());
+$('storeUse').addEventListener('click', () => {
+  if (!storePick) return;
+  Object.assign(S, themeValues(storePick));
+  storeApplied = true;
+  commit();
+  toast(`${THEMES[storePick].name} theme applied`);
+  $('store').close();
+});
+$('store').addEventListener('close', () => { if (!storeApplied) pushPreview(); });   // undo the try-out
+$('store').addEventListener('click', e => { if (e.target === $('store')) $('store').close(); });
+$('storeSearch').addEventListener('input', renderStore);
+$('store').addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('storeSearch')) { e.preventDefault(); $('storeSearch').focus(); }
+});
+$('storeBody').addEventListener('click', e => {
+  const card = e.target.closest('.tcard');
+  if (card) return storeSelect(card.dataset.theme);
+  if (e.target.id === 'storeClear') {
+    resetStoreFilters();
+    renderStore();
+  }
+});
+$('storeBody').addEventListener('dblclick', e => { if (e.target.closest('.tcard')) $('storeUse').click(); });
+$('tagChips').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  storeTag = storeTag === b.dataset.tag ? null : b.dataset.tag;
+  for (const x of $('tagChips').children) x.setAttribute('aria-pressed', String(x.dataset.tag === storeTag));
+  renderStore();
+});
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const segBtn = e.target.closest('.seg button, .chips[data-key] button');
+  if (segBtn) {
+    const seg = segBtn.parentElement;
+    if (seg.dataset.key) return set(seg.dataset.key, cast(seg.dataset.key, segBtn.dataset.v));
+    if (seg.id === 'previewBg' || seg.id === 'levelSeg') {
+      for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === segBtn));
+      moveThumb(seg);
+      if (seg.id === 'previewBg') $('stage').dataset.bg = segBtn.dataset.v;
+      else { storeLevel = Number(segBtn.dataset.v); renderStore(); }
+    }
+    return;
+  }
+  const sw = e.target.closest('.swatch[data-c]');
+  if (sw) return set('accent', sw.dataset.c);
+  const pick = e.target.closest('[data-pick]');
+  if (pick) openPicker(pick);
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.key) set(el.dataset.key, el.type === 'checkbox' ? el.checked : cast(el.dataset.key, el.value));
+});
+document.addEventListener('change', e => {
+  const key = e.target.dataset && e.target.dataset.hex;
+  if (!key) return;
+  const v = e.target.value.trim().toLowerCase();
+  if (key === 'accent' && (!v || v === 'auto')) return set('accent', 'auto');
+  const hex = v.startsWith('#') ? v : '#' + v;
+  if (/^#[0-9a-f]{6}$/.test(hex)) set(key, hex);
+  else { toast('Use a 6-digit hex color, like #ffb21e'); render(); }
+});
+for (const b of $$('[data-step]')) {
+  b.addEventListener('click', () => set('offset', Math.max(-3000, Math.min(3000, S.offset + Number(b.dataset.step)))));
+}
+
+// Reset asks twice instead of a popup.
+let resetArmed = null;
+$('reset').addEventListener('click', () => {
+  const label = $('reset').querySelector('span');
+  if (!resetArmed) {
+    $('reset').classList.add('warn');
+    label.textContent = 'Click again to reset';
+    resetArmed = setTimeout(() => { resetArmed = null; $('reset').classList.remove('warn'); label.textContent = 'Reset to defaults'; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed);
+  resetArmed = null;
+  $('reset').classList.remove('warn');
+  label.textContent = 'Reset to defaults';
+  S = { ...D, spotifyClientId: S.spotifyClientId };   // a reset is about the look: stay connected to Spotify
+  commit();
+  toast('Settings reset to defaults');
+});
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { return toast("Couldn't copy"); }
+  const was = btn.textContent;
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = was; }, 1200);
+}
+$('url').value = `http://localtest.me:${PORT}/`;
+$('alt1').textContent = `http://127.0.0.1:${PORT}/`;
+$('alt2').textContent = `http://localhost:${PORT}/`;
+$('copyUrl').addEventListener('click', e => copy($('url').value, e.currentTarget));
+$('copyFile').addEventListener('click', e => { const f = $('lrcFile').textContent; if (f && f !== '—') copy(f, e.currentTarget); });
+$('openFolder').addEventListener('click', () => fetch('/api/open-lyrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+
+// ---- Spotify: the optional connection with the user's own Spotify app ----
+let spTimer;
+async function loadSpotify(post) {
+  let s;
+  try {
+    s = await (await fetch('/api/spotify', post && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(post) })).json();
+  } catch { return; }
+  if (s.message) { toast(s.message); return loadSpotify(); }
+  const input = $('spClient'), btn = $('spConnect'), state = $('spState');
+  $('spTile').textContent = s.connected ? 'Your Spotify account' : 'On this PC';
+  $('modePc').classList.toggle('on', !s.connected);
+  $('modeApp').classList.toggle('on', s.connected);
+  $('modePc').querySelector('.pill').textContent = s.connected ? 'Backup' : 'In use';
+  $('modeApp').querySelector('.pill').textContent = s.connected ? 'In use' : 'Optional';
+  if (s.waiting || s.error) openAdvanced(true);
+  $('spRedirect').textContent = s.redirectUri;
+  if (document.activeElement !== input) input.value = S.spotifyClientId || '';
+  input.disabled = s.connected;
+  btn.textContent = s.connected ? 'Disconnect' : 'Connect';
+  btn.classList.toggle('primary', !s.connected);
+  state.textContent = s.connected ? (s.canQueue ? 'Connected: the overlay follows your Spotify account.'
+      : 'Connected. For song requests, disconnect and connect again: Lyrio now also asks to add to your queue.')
+    : s.waiting ? "Finish on Spotify's page in your browser…" : s.error || 'Not connected.';
+  state.classList.toggle('err', !s.connected && !s.waiting && !!s.error);
+  clearTimeout(spTimer);
+  if (s.waiting) spTimer = setTimeout(loadSpotify, 2000);
+}
+function openAdvanced(open) {
+  const b = $$('.adv-toggle')[0];
+  b.setAttribute('aria-expanded', String(open));
+  $(b.getAttribute('aria-controls')).hidden = !open;
+}
+$$('.adv-toggle')[0].addEventListener('click', e => openAdvanced(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+addEventListener('focus', () => loadSpotify());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSpotify(); });
+$('spCopy').addEventListener('click', e => copy($('spRedirect').textContent, e.currentTarget));
+$('spConnect').addEventListener('click', async () => {
+  if ($('spConnect').textContent === 'Disconnect') return loadSpotify({ disconnect: true });
+  const id = $('spClient').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(id)) return toast("That doesn't look like a Client ID: it's 32 letters and numbers.");
+  S.spotifyClientId = id.toLowerCase();
+  clearTimeout(saveTimer);
+  await save();                       // Lyrio reads the Client ID from the saved settings
+  loadSpotify({ connect: true });
+});
+
+$('autostart').addEventListener('change', async e => {
+  try {
+    const r = await fetch('/api/autostart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) });
+    const info = await r.json();
+    e.target.checked = info.autostart;
+    toast(info.autostart ? 'Lyrio will start with Windows' : 'Lyrio won\'t start with Windows');
+  } catch { toast("Couldn't change that setting"); }
+});
+
+// ---------- preview ----------
+// Size the preview frame to the overlay, exactly like the source would need to be,
+// then scale it down if the column is narrower than the source.
+function fitPreview() {
+  const card = frame.contentDocument && frame.contentDocument.getElementById('card');
+  const w = Number($('pw').value);
+  // Card height plus whatever padding the overlay page has around it (none by default: edge to edge).
+  const pad = card ? parseFloat(getComputedStyle(frame.contentDocument.body).paddingTop) * 2 : 0;
+  const h = card ? Math.ceil(card.offsetHeight + pad) : 250;
+  // Shrink to fit the preview box both ways (36 / 60 = its padding and a little air), never enlarge.
+  const scale = Math.min(1, ($('stage').clientWidth - 36) / w, ($('stage').clientHeight - 60) / h);
+  frame.style.width = w + 'px';
+  frame.style.height = h + 'px';
+  frame.style.transform = `scale(${scale})`;
+  $('frameBox').style.width = w * scale + 'px';
+  $('frameBox').style.height = h * scale + 'px';
+  $('fit').textContent = `${w} × ${h} px`;
+  $('pwOut').textContent = scale < 1 ? `${w} px · ${Math.round(scale * 100)}%` : `${w} px`;
+}
+frame.addEventListener('load', () => {
+  pushPreview();
+  new frame.contentWindow.ResizeObserver(fitPreview).observe(frame.contentDocument.getElementById('card'));
+});
+new ResizeObserver(fitPreview).observe($('stage'));
+
+setInterval(() => {
+  const st = status();
+  if (!st.source) return;
+  $('np').textContent = st.source === 'demo' ? 'Nothing playing (demo)' : st.title ? `${st.title} — ${st.artist}` : 'Nothing playing';
+  $('lrcSource').textContent = SOURCE[st.source] || '—';
+  $('lrcSource').dataset.s = st.source;
+  $('lrcFile').textContent = st.file || '—';
+  if ($('editor').open) edSongCheck();
+}, 1000);
+
+// Pages: the menu shows one topic at a time. The page is remembered and kept in the URL (#lyrics).
+// ---------- info tooltips ----------
+// Each .more (a longer explanation) moves into a small (i) placed right after the title it explains,
+// or at the end of a page's intro line.
+$$('.more').forEach((more, n) => {
+  const host = more.parentElement;
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.tabIndex = 0;
+  tip.setAttribute('role', 'button');
+  const title = (host.childNodes[0] && host.childNodes[0].textContent || '').trim();
+  tip.setAttribute('aria-label', host.classList.contains('lede') || !title ? 'More about this' : `About ${title}`);
+  more.id = 'more-' + n;
+  more.setAttribute('role', 'tooltip');
+  tip.setAttribute('aria-describedby', more.id);
+  tip.append(more);
+  if (host.classList.contains('lede')) host.append(tip);
+  else host.insertBefore(tip, host.childNodes[1] || null);
+  tip.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); tip.focus(); });   // not a click on the label's switch
+  tip.addEventListener('keydown', e => { if (e.key === 'Escape') tip.blur(); });
+});
+
+// One floating note serves every (i) and every [data-tip], placed wherever it fits on screen.
+const tipBox = document.createElement('div');
+tipBox.className = 'tipbox';
+tipBox.setAttribute('aria-hidden', 'true');   // screen readers get the text through aria-describedby and labels
+document.body.append(tipBox);
+let tipFor = null;
+function showTip(el) {
+  const more = el.querySelector(':scope > .more');
+  if (!more && !el.dataset.tip) return;
+  if (tipFor) tipFor.classList.remove('on');
+  tipFor = el;
+  el.classList.add('on');
+  (el.closest('dialog') || document.body).append(tipBox);   // inside an open dialog, or it would sit under it
+  if (more) tipBox.innerHTML = more.innerHTML; else tipBox.textContent = el.dataset.tip;
+  const r = el.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+  const y = r.bottom + 8 + h <= innerHeight - 8 ? r.bottom + 8 : Math.max(8, r.top - h - 8);
+  tipBox.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  tipBox.classList.add('show');
+}
+function hideTip() {
+  if (!tipFor) return;
+  tipFor.classList.remove('on');
+  tipFor = null;
+  tipBox.classList.remove('show');
+}
+const tipTarget = n => n && n.closest ? n.closest('.tip, [data-tip]') : null;
+document.addEventListener('pointerover', e => {
+  const el = tipTarget(e.target);
+  if (el) { if (el !== tipFor) showTip(el); }
+  else if (tipFor && tipFor !== document.activeElement) hideTip();
+});
+document.addEventListener('focusin', e => { const el = tipTarget(e.target); if (el) showTip(el); else hideTip(); });
+document.addEventListener('focusout', e => { if (e.target === tipFor) hideTip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+document.addEventListener('scroll', () => { hideTip(); closePicker(); }, { capture: true, passive: true });   // main scrolls on its own
+
+// ---------- color picker ----------
+// One popover serves every color button: a saturation/brightness square, a hue strip and a hex field.
+const cp = { el: $('cpick'), key: null, from: null, h: 40, s: 1, v: 1 };
+function hsvToHex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? cp.h : max === r ? 60 * (((g - b) / d + 6) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return { h, s: max ? d / max : 0, v: max };
+}
+function drawPicker() {
+  const hex = hsvToHex(cp.h, cp.s, cp.v);
+  cp.el.style.setProperty('--h', cp.h);
+  $('cpSvDot').style.left = cp.s * 100 + '%';
+  $('cpSvDot').style.top = (1 - cp.v) * 100 + '%';
+  $('cpHueDot').style.left = cp.h / 360 * 100 + '%';
+  $('cpChip').style.background = hex;
+  if (document.activeElement !== $('cpHex')) $('cpHex').value = hex;
+  return hex;
+}
+const pickerChanged = () => set(cp.key, drawPicker());
+function openPicker(btn) {
+  if (!cp.el.hidden && cp.from === btn) return closePicker();
+  cp.key = btn.dataset.pick;
+  cp.from = btn;
+  Object.assign(cp, hexToHsv(/^#[0-9a-f]{6}$/i.test(S[cp.key]) ? S[cp.key] : '#ffb21e'));
+  cp.el.hidden = false;
+  drawPicker();
+  const r = btn.getBoundingClientRect(), w = cp.el.offsetWidth, h = cp.el.offsetHeight;
+  cp.el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  cp.el.style.top = (r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
+  $('cpSv').focus({ preventScroll: true });
+}
+function closePicker() {
+  if (cp.el.hidden) return;
+  cp.el.hidden = true;
+  if (cp.from) cp.from.focus({ preventScroll: true });
+  cp.from = null;
+}
+function dragOn(el, fn) {
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const r = el.getBoundingClientRect();
+      fn(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)));
+      pickerChanged();
+    };
+    move(e);
+    el.onpointermove = move;
+    el.onpointerup = () => { el.onpointermove = null; };
+  });
+}
+dragOn($('cpSv'), (x, y) => { cp.s = x; cp.v = 1 - y; });
+dragOn($('cpHue'), x => { cp.h = Math.min(359.9, x * 360); });
+$('cpSv').addEventListener('keydown', e => {
+  const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, .02], ArrowDown: [0, -.02] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  cp.s = Math.min(1, Math.max(0, cp.s + d[0]));
+  cp.v = Math.min(1, Math.max(0, cp.v + d[1]));
+  pickerChanged();
+});
+$('cpHue').addEventListener('keydown', e => {
+  const d = { ArrowLeft: -3, ArrowDown: -3, ArrowRight: 3, ArrowUp: 3 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  cp.h = (cp.h + d + 360) % 360;
+  pickerChanged();
+});
+$('cpHex').addEventListener('input', e => {
+  const v = e.target.value.trim().toLowerCase(), hex = v.startsWith('#') ? v : '#' + v;
+  if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+  Object.assign(cp, hexToHsv(hex));
+  set(cp.key, hex);
+  drawPicker();
+});
+$('cpDone').addEventListener('click', closePicker);
+document.addEventListener('pointerdown', e => { if (!cp.el.hidden && !cp.el.contains(e.target) && !e.target.closest('[data-pick]')) closePicker(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cp.el.hidden) { e.stopPropagation(); closePicker(); } }, true);
+
+// ---------- backup ----------
+async function backup(action) {
+  try {
+    const r = await (await fetch('/api/backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })).json();
+    if (r.message) toast(r.message);
+    if (r.ok && action === 'import') setTimeout(() => location.reload(), 1200);   // show what came back
+  } catch { toast("Lyrio isn't running"); }
+}
+$('backupSave').addEventListener('click', () => backup('export'));
+$('backupRestore').addEventListener('click', () => backup('import'));
+
+// ---------- live chat (beta) ----------
+const LIVE_STATE = {
+  off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for you to go live', live: 'Reading chat', error: "Couldn't connect",
+};
+let liveArmed = false;
+async function loadLive() {
+  let st;
+  try { st = await (await fetch('/api/live')).json(); } catch { return; }
+  for (const [plat, p] of Object.entries(st.platforms)) {
+    $('st-' + plat).dataset.s = p.status;
+    $('st-' + plat).lastElementChild.textContent = LIVE_STATE[p.status] || p.status;
+    const sign = document.querySelector(`[data-sign="${plat}"]`);
+    if (sign && !sign.disabled) { sign.textContent = p.signedIn ? 'Sign out' : 'Sign in'; sign.dataset.on = p.signedIn ? '1' : ''; }
+    // TikTok and YouTube: the account you signed in with, nothing to type; gone when you sign out.
+    const box = { tiktok: 'liveTiktok', youtube: 'liveYoutube' }[plat];
+    if (box) {
+      $(box).value = p.account || '';
+      $(box).placeholder = p.reading ? 'finding your account…' : p.signedIn && !p.account ? "couldn't read your account: sign out and in again" : 'sign in to add your channel';
+      if (p.account) $(box).dataset.tip = 'Your signed-in account. Sign out to change it.';
+      else delete $(box).dataset.tip;
+    }
+  }
+  const nApprove = (st.approve || []).length;
+  $('liveCount').textContent = [st.requests.length && `${st.requests.length} in line`, nApprove && `${nApprove} to approve`].filter(Boolean).join(' · ');
+  $('liveProblem').textContent = st.problem || '';
+  $('liveProblem').hidden = !st.problem;
+  // Live chat needs your own Spotify app: until then it's shown but can't be used.
+  const ready = st.spotify === 'ready';
+  $('liveGate').hidden = ready;
+  $('gateTitle').textContent = st.spotify === 'reconnect' ? 'Connect Spotify again for live chat' : 'Live chat needs your own Spotify app';
+  $('gateText').textContent = st.spotify === 'reconnect'
+    ? 'Lyrio now also asks to add songs to your queue and to skip. Disconnect and connect again in Music service, and allow it on Spotify\'s page.'
+    : "Requests then play by themselves: Lyrio finds each song and adds it to Spotify's queue, and vote skip skips on Spotify. Needs Spotify Premium and about 5 minutes of setup, once.";
+  $('gateGo').textContent = st.spotify === 'reconnect' ? 'Open Music service' : 'Set up Spotify';
+  for (const el of $$('#live [data-gated]')) { el.classList.toggle('locked', !ready); el.inert = !ready; }
+  for (const [plat, p] of Object.entries(st.platforms)) {
+    $('cd-' + plat).dataset.s = p.status;
+    $('cs-' + plat).textContent = p.name ? (p.status === 'waiting' ? 'Not live yet' : LIVE_STATE[p.status] || p.status) : plat === 'twitch' ? (S.liveTwitch ? 'Saved' : 'Not set') : p.signedIn ? 'Signed in' : 'Not signed in';
+  }
+  if (liveDrag) return;   // don't redraw the list under a drag
+  const sentNow = st.requests.some(r => r.sent);
+  const row = (r, buttons) => {
+    const li = document.createElement('li');
+    li.dataset.id = r.id;
+    const q = Object.assign(document.createElement('span'), { className: 'q', textContent: r.query });
+    const u = Object.assign(document.createElement('span'), { className: 'u', textContent: r.user });
+    const acts = Object.assign(document.createElement('span'), { className: 'acts' });
+    for (const [act, label, tip, off] of buttons) {
+      const b = Object.assign(document.createElement('button'), { className: 'btn small', textContent: label, disabled: !!off });
+      b.dataset.act = act;
+      if (tip) b.dataset.tip = tip;
+      acts.append(b);
+    }
+    li.append(q, u, acts);
+    return li;
+  };
+  const remove = ['remove', 'Remove'];
+  $('liveApproveList').replaceChildren(...(st.approve || []).map(r => row(r, [['approve', 'Approve'], remove])));
+  $('liveList').replaceChildren(...st.requests.map(r => {
+    if (r.sent) {
+      const li = row(r, [remove]);
+      li.children[2].prepend(Object.assign(document.createElement('span'), { className: 'sent', textContent: "In Spotify's queue" }));
+      return li;
+    }
+    const li = row(r, [['play', 'Play now', sentNow ? "Wait until the song in Spotify's queue plays" : '', sentNow], remove]);
+    li.draggable = true;
+    return li;
+  }));
+  $('liveEmpty').hidden = st.requests.length + nApprove > 0;
+}
+const liveEdit = body => fetch('/api/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(loadLive, () => {});
+for (const list of [$('liveList'), $('liveApproveList')]) list.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (b) liveEdit({ [b.dataset.act]: Number(b.closest('li').dataset.id) });
+});
+// Drag to reorder. A request already in Spotify's queue stays first (it isn't draggable, and nothing drops above it).
+let liveDrag = null;
+const dropSpot = e => {
+  const li = e.target.closest('#liveList li[draggable="true"]');
+  if (!li || li === liveDrag) return null;
+  const r = li.getBoundingClientRect();
+  return { li, after: e.clientY > r.top + r.height / 2 };
+};
+const clearDrop = () => { for (const li of $$('#liveList li')) li.classList.remove('drop-before', 'drop-after'); };
+$('liveList').addEventListener('dragstart', e => {
+  liveDrag = e.target.closest('li');
+  liveDrag.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+});
+$('liveList').addEventListener('dragover', e => {
+  const spot = liveDrag && dropSpot(e);
+  clearDrop();
+  if (!spot) return;
+  e.preventDefault();
+  spot.li.classList.add(spot.after ? 'drop-after' : 'drop-before');
+});
+$('liveList').addEventListener('drop', e => {
+  const spot = liveDrag && dropSpot(e);
+  if (!spot) return;
+  e.preventDefault();
+  const before = spot.after ? spot.li.nextElementSibling : spot.li;
+  const id = Number(liveDrag.dataset.id);
+  (before ? spot.li.parentNode.insertBefore(liveDrag, before) : spot.li.parentNode.append(liveDrag));   // move it now, the list catches up
+  liveEdit({ move: id, before: before ? Number(before.dataset.id) : 0 });
+});
+$('liveList').addEventListener('dragend', () => { liveDrag?.classList.remove('dragging'); liveDrag = null; clearDrop(); });
+$('liveClear').addEventListener('click', () => {
+  if (!liveArmed) {   // asks twice
+    liveArmed = true;
+    $('liveClear').textContent = 'Sure?';
+    $('liveClear').classList.add('warn');
+    return setTimeout(() => { liveArmed = false; $('liveClear').textContent = 'Clear all'; $('liveClear').classList.remove('warn'); }, 3000);
+  }
+  liveArmed = false;
+  $('liveClear').textContent = 'Clear all';
+  $('liveClear').classList.remove('warn');
+  liveEdit({ clear: true });
+});
+// Channel names are saved when you leave the box or press Enter, not on every key: each change reopens the chat.
+const PLATFORM = {
+  liveTwitch: [/^[A-Za-z0-9_]{3,25}$/, 'A Twitch channel has letters, numbers and "_" only'],
+};
+for (const input of $$('[data-plat]')) {
+  input.addEventListener('change', () => {
+    const key = input.dataset.plat, name = input.value.trim().replace(/^@/, '').replace(/^.*twitch\.tv\//i, '');
+    if (name && !PLATFORM[key][0].test(name)) return toast(PLATFORM[key][1]);
+    if (name !== S[key]) { set(key, name); setTimeout(loadLive, 1500); }
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+}
+for (const tab of $$('.chan')) tab.addEventListener('click', () => {
+  for (const t of $$('.chan')) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  }
+});
+$('gateGo').addEventListener('click', () => {
+  showPage('app');
+  openAdvanced(true);
+  $('services').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('liveBlocked').addEventListener('change', () => set('liveBlocked', $('liveBlocked').value.trim()));
+$('liveCheck').addEventListener('click', () => { liveEdit({ refresh: true }); toast('Checking your channels now'); setTimeout(loadLive, 3000); });
+// Sign in opens the platform's own sign-in page in a window of its own; sign out removes it from this PC.
+for (const b of $$('[data-sign]')) {
+  b.addEventListener('click', () => {
+    const out = b.dataset.on === '1';
+    liveEdit(out ? { signout: b.dataset.sign } : { signin: b.dataset.sign });
+    if (out) toast('Signed out on this PC');
+    b.disabled = true;
+    setTimeout(() => { b.disabled = false; loadLive(); }, out ? 1500 : 800);
+  });
+}
+setInterval(() => { if (!document.hidden && $('live').classList.contains('show')) loadLive(); }, 2000);
+
+// ---------- song history ----------
+// A gap of an hour or more starts a new session, which is usually a new stream.
+let histGroups = [];
+let histArmed = false;
+const clock = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function dayName(d) {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+}
+async function loadHistory() {
+  let songs = [];
+  try { songs = await (await fetch('/api/history')).json(); } catch { return; }
+  histGroups = [];
+  let last = 0;
+  for (const s of songs) {
+    const t = new Date(s.time);
+    if (t - last >= 36e5) histGroups.unshift([]);
+    histGroups[0].push({ ...s, t });
+    last = t;
+  }
+  $('histList').replaceChildren(...histGroups.map((g, gi) => {
+    const box = document.createElement('div');
+    box.className = 'panel hist-group';
+    const head = document.createElement('div');
+    head.className = 'hist-head';
+    const title = document.createElement('b');
+    title.textContent = dayName(g[0].t);
+    const meta = document.createElement('span');
+    meta.className = 'hint';
+    meta.textContent = `${clock(g[0].t)} – ${clock(g[g.length - 1].t)} · ${g.length} song${g.length === 1 ? '' : 's'}`;
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'btn small';
+    copyBtn.dataset.group = gi;
+    copyBtn.textContent = 'Copy list';
+    head.append(title, meta, copyBtn);
+    const ol = document.createElement('ol');
+    ol.append(...g.map(s => {
+      const li = document.createElement('li');
+      const time = document.createElement('time');
+      time.dateTime = s.time;
+      time.textContent = clock(s.t);
+      const name = document.createElement('span');
+      name.textContent = s.title;
+      if (s.artist) {
+        const by = document.createElement('span');
+        by.className = 'by';
+        by.textContent = ' — ' + s.artist;
+        name.append(by);
+      }
+      li.append(time, name);
+      return li;
+    }));
+    box.append(head, ol);
+    return box;
+  }));
+  $('histEmpty').hidden = songs.length > 0;
+}
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-group]');
+  if (b) copy(histGroups[b.dataset.group].map((s, i) => `${i + 1}. ${s.title}${s.artist ? ' — ' + s.artist : ''}`).join('\n'), b);
+});
+$('histClear').addEventListener('click', async () => {
+  if (!histArmed) {   // asks twice
+    histArmed = true;
+    $('histClear').textContent = 'Sure? This clears everything';
+    $('histClear').classList.add('warn');
+    return setTimeout(() => { histArmed = false; $('histClear').textContent = 'Clear history'; $('histClear').classList.remove('warn'); }, 3000);
+  }
+  histArmed = false;
+  $('histClear').textContent = 'Clear history';
+  $('histClear').classList.remove('warn');
+  try { await fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch {}
+  loadHistory();
+});
+setInterval(() => { if (!document.hidden && $('songHistory').classList.contains('show')) loadHistory(); }, 10000);
+
+const PAGES = [...new Set($$('main [data-page]').map(el => el.dataset.page))];
+function showPage(page) {
+  if (!PAGES.includes(page)) page = 'home';
+  if (page === 'history') loadHistory();
+  if (page === 'live') loadLive();
+  let i = 0;
+  for (const el of $$('main [data-page]')) {
+    const on = el.dataset.page === page;
+    el.classList.toggle('show', on);
+    if (on) el.style.setProperty('--i', i++);
+  }
+  for (const b of $$('.nav button')) { if (b.dataset.page === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  history.replaceState(null, '', '#' + page);
+  try { localStorage.setItem('lyrio.page', page); } catch {}
+  document.querySelector('main').scrollTop = 0;
+  scrollTo(0, 0);
+  requestAnimationFrame(() => $$('main .seg').forEach(moveThumb));   // segmented controls can only be measured once visible
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (b) showPage(b.dataset.page); });
+let savedPage = null;
+try { savedPage = localStorage.getItem('lyrio.page'); } catch {}
+showPage(location.hash.slice(1) || savedPage || 'home');
+
+// ---------- profiles ----------
+// Named copies of the settings. "Use" loads one into the main look; each also has its own overlay URL.
+let profiles = {};
+let deleteArmed = null;
+const APP_ONLY = ['checkUpdates', 'spotifyClientId', 'liveRequests', 'liveSkip', 'liveSkipVotes', 'liveLayout', 'liveTwitch',
+  'livePaused', 'livePerViewer', 'liveBlocked', 'liveCooldown', 'liveMaxMinutes', 'liveNoExplicit', 'liveApprove'];   // app-wide choices, not part of a profile's look
+const sameLook = (a, b) => Object.keys(D).every(k => APP_ONLY.includes(k) || a[k] === b[k]);
+// The profile you last used or saved. Only that one is marked, even if another happens to look the same.
+let activeProfile = null;
+try { activeProfile = localStorage.getItem('lyrio.profile'); } catch {}
+function setActiveProfile(name) {
+  activeProfile = name;
+  try { name ? localStorage.setItem('lyrio.profile', name) : localStorage.removeItem('lyrio.profile'); } catch {}
+}
+
+function renderProfiles() {
+  const names = Object.keys(profiles).sort((a, b) => a.localeCompare(b));
+  $('profileList').replaceChildren(...names.map(name => {
+    const row = document.createElement('div');
+    row.className = 'profile';
+    const label = document.createElement('span');
+    label.className = 'pname';
+    label.textContent = name;
+    row.append(label);
+    if (name === activeProfile) {
+      const same = sameLook({ ...D, ...profiles[name] }, S);
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      if (same) tag.dataset.s = 'local';
+      tag.textContent = same ? 'In use' : 'Changed';
+      tag.dataset.tip = same ? 'The overlay shows this profile' : 'You changed the look since using this profile. Press Update to keep the changes.';
+      row.append(tag);
+    }
+    const ctl = document.createElement('div');
+    ctl.className = 'ctl';
+    for (const [act, text] of [['use', 'Use'], ['update', 'Update'], ['url', 'Copy URL'], ['delete', deleteArmed === name ? 'Sure?' : 'Delete']]) {
+      const b = document.createElement('button');
+      b.className = 'btn small' + (act === 'delete' && deleteArmed === name ? ' warn' : '');
+      b.dataset.act = act;
+      b.dataset.name = name;
+      b.textContent = text;
+      ctl.append(b);
+    }
+    row.append(ctl);
+    return row;
+  }));
+  $('profilesEmpty').hidden = names.length > 0;
+}
+
+async function profilesApi(body) {
+  try {
+    const r = await fetch('/api/profiles', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    if (!r.ok) return false;
+    profiles = await r.json();
+    renderProfiles();
+    return true;
+  } catch { return false; }
+}
+
+$('saveProfile').addEventListener('click', async () => {
+  const name = $('profileName').value.trim();
+  if (!name) { $('profileName').focus(); return toast('Give the profile a name first'); }
+  const existed = name in profiles;
+  setActiveProfile(name);
+  if (!(await profilesApi({ name, settings: S }))) return toast("Couldn't save the profile");
+  $('profileName').value = '';
+  toast(existed ? `"${name}" updated` : `"${name}" saved`);
+});
+$('profileName').addEventListener('keydown', e => { if (e.key === 'Enter') $('saveProfile').click(); });
+$('profileList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const name = b.dataset.name;
+  if (b.dataset.act === 'use') {
+    setActiveProfile(name);
+    S = { ...D, ...profiles[name], ...Object.fromEntries(APP_ONLY.map(k => [k, S[k]])) };
+    commit();
+    toast(`Using "${name}"`);
+  } else if (b.dataset.act === 'update') {
+    setActiveProfile(name);
+    if (await profilesApi({ name, settings: S })) toast(`"${name}" now matches the current look`);
+  } else if (b.dataset.act === 'url') {
+    copy(`http://localtest.me:${PORT}/?profile=${encodeURIComponent(name)}`, b);
+  } else if (deleteArmed !== name) {   // delete asks twice
+    deleteArmed = name;
+    renderProfiles();
+    setTimeout(() => { if (deleteArmed === name) { deleteArmed = null; renderProfiles(); } }, 3000);
+  } else {
+    deleteArmed = null;
+    if (name === activeProfile) setActiveProfile(null);
+    if (await profilesApi({ name, delete: true })) toast(`"${name}" deleted`);
+  }
+});
+
+// ---------- lyrics editor ----------
+const ta = $('lrcText');
+const TIME = /^\s*\[(\d+):(\d+(?:\.\d+)?)\]/;
+let ptr = 0;
+let edSong = null;   // the song the editor saves to, fixed when it opens
+
+// Skip blanks, [ar:...] tags and "> translation" rows when tapping.
+const isLyric = body => body.trim() !== '' && !/^\s*\[[a-z]+:/i.test(body) && !body.trim().startsWith('>');
+
+// In the editor a translation is a "> text" row under its lyric. In the .lrc file it's the same
+// time stamp written twice; these two convert between the forms.
+function toEditor(lrc) {
+  let prevStamp = null;
+  return lrc.split('\n').map(line => {
+    const m = line.match(TIME);
+    if (!m) { prevStamp = null; return line; }
+    const stamp = m[0].trim();
+    if (stamp === prevStamp) { prevStamp = null; return '> ' + line.slice(m[0].length).trim(); }
+    prevStamp = stamp;
+    return line;
+  }).join('\n');
+}
+function fromEditor() {
+  let lastTime = null;
+  return edRows().map(r => {
+    if (r.t === null && r.body.trim().startsWith('>')) {
+      return lastTime === null ? null : `[${lrcTime(lastTime)}]` + r.body.trim().slice(1).trim();
+    }
+    if (r.t !== null && isLyric(r.body)) lastTime = r.t;
+    return (r.t === null ? '' : `[${lrcTime(r.t)}]`) + r.body;
+  }).filter(line => line !== null).join('\n');
+}
+const edRows = () => ta.value.split('\n').map(line => {
+  const m = line.match(TIME);
+  return m ? { t: toMs(m[1], m[2]), body: line.slice(m[0].length) } : { t: null, body: line };
+});
+const edWrite = rows => { ta.value = rows.map(r => (r.t === null ? '' : `[${lrcTime(r.t)}]`) + r.body).join('\n'); };
+const nextLyric = (rows, from) => { for (let i = Math.max(0, from); i < rows.length; i++) if (isLyric(rows[i].body)) return i; return -1; };
+const prevLyric = (rows, from) => { for (let i = Math.min(from, rows.length - 1); i >= 0; i--) if (isLyric(rows[i].body)) return i; return -1; };
+const position = () => (frame.contentWindow && frame.contentWindow.lyrioPosition ? frame.contentWindow.lyrioPosition() : 0);
+
+// The cue card: while tapping, the small line is the one you tapped last and the big one the next to tap.
+// With every line timed, the big line follows the song live, so you can check the timing.
+let edView = { rows: [], lyrics: [], n: -1 };
+const lineText = r => r.body.replace(/<[^>]*>/g, '').trim();
+function edShow() {
+  const rows = edRows();
+  edView = { rows, lyrics: rows.map((r, i) => (isLyric(r.body) ? i : -1)).filter(i => i >= 0), n: nextLyric(rows, ptr) };
+  edLive();
+}
+let liveKey = '';
+function edLive() {
+  const { rows, lyrics, n } = edView;
+  const pos = position();
+  let now = -1;   // the last timed line that has started
+  for (const i of lyrics) if (rows[i].t !== null && rows[i].t <= pos && (now < 0 || rows[i].t >= rows[now].t)) now = i;
+  const nowText = now < 0 ? '' : lineText(rows[now]);
+  const tapped = prevLyric(rows, ptr - 1);   // while tapping, the line you tapped last is the one being sung
+  const prev = !lyrics.length ? '' : n < 0 ? 'Singing now' : tapped >= 0 ? 'Now: ' + lineText(rows[tapped]) : '';
+  const next = !lyrics.length ? 'Paste some lyrics first' : n < 0 ? nowText || '♪' : lineText(rows[n]);
+  const count = !lyrics.length ? '' : n < 0 ? `line ${now < 0 ? 0 : lyrics.indexOf(now) + 1} of ${lyrics.length} · all timed, "Start from first line" to redo`
+    : `tap line ${lyrics.indexOf(n) + 1} of ${lyrics.length}`;
+  const key = prev + '\n' + next + '\n' + count;
+  if (key === liveKey) return;   // touch the page only when something changed
+  liveKey = key;
+  $('edPrev').textContent = prev;
+  $('edNext').textContent = next;
+  $('edCount').textContent = count;
+}
+
+function tap() {
+  const rows = edRows();
+  const i = nextLyric(rows, ptr);
+  if (i < 0) return toast(rows.some(r => isLyric(r.body)) ? 'Every line already has a time' : 'Paste some lyrics first');
+  rows[i].t = Math.max(0, Math.round(position()));
+  edWrite(rows);
+  ptr = i + 1;
+  edShow();
+  $('edTap').classList.add('hit');
+  setTimeout(() => $('edTap').classList.remove('hit'), 90);
+}
+
+function undo() {
+  const rows = edRows();
+  const i = prevLyric(rows, ptr - 1);
+  if (i < 0) return;
+  rows[i].t = null;
+  edWrite(rows);
+  ptr = i;
+  edShow();
+}
+
+function edSongCheck() {
+  const st = status();
+  const playing = st.title && st.source !== 'demo';
+  const changed = playing && edSong && (st.title !== edSong.title || st.artist !== edSong.artist);
+  $('edWarn').textContent = !edSong ? 'Play the song first (Spotify or any player), then reopen the editor.'
+    : changed ? `The song changed. Saving still goes to "${edSong.title}".` : '';
+}
+
+$('openEditor').addEventListener('click', () => {
+  const st = status();
+  edSong = st.title && st.source !== 'demo' ? { title: st.title, artist: st.artist } : null;
+  $('edSong').textContent = edSong ? `${edSong.title} — ${edSong.artist}` : 'No song playing';
+  $('edFile').textContent = edSong ? `Saves as ${st.file}` : '';
+  if (!ta.value.trim() && (st.lrc || st.plain)) ta.value = toEditor((st.lrc || st.plain).trim());
+  const rows = edRows();
+  ptr = Math.max(0, rows.findIndex(r => isLyric(r.body) && r.t === null));
+  if (rows.every(r => !isLyric(r.body) || r.t !== null)) ptr = rows.length;
+  edShow();
+  edSongCheck();
+  $('editor').showModal();
+  moveThumb($('edMode'));
+  if (!$('edTr').hidden) trRender();
+  requestAnimationFrame(tickClock);
+});
+$('edClose').addEventListener('click', () => $('editor').close());
+$('editor').addEventListener('click', e => { if (e.target === $('editor')) $('editor').close(); });   // click on backdrop
+
+function tickClock() {
+  if (!$('editor').open) return;
+  $('edClock').firstChild.textContent = lrcTime(Math.max(0, position()));
+  if (!$('edBody').hidden) edLive();
+  requestAnimationFrame(tickClock);
+}
+
+$('edTap').addEventListener('click', tap);
+$('edUndo').addEventListener('click', undo);
+$('edRestart').addEventListener('click', () => { ptr = 0; edShow(); });
+$('edLoad').addEventListener('click', () => {
+  const st = status();
+  if (!st.lrc && !st.plain) return toast('No lyrics found for this song, paste them in');
+  ta.value = toEditor((st.lrc || st.plain).trim());
+  const rows = edRows();
+  ptr = st.lrc ? rows.length : 0;   // untimed lyrics: start tapping from the first line
+  edShow();
+  if (!st.lrc) toast('Untimed lyrics loaded. Restart the song and tap along');
+});
+$('edStrip').addEventListener('click', () => { edWrite(edRows().map(r => ({ ...r, t: null }))); ptr = 0; edShow(); });
+for (const b of $$('[data-shift]')) {
+  b.addEventListener('click', () => {
+    edWrite(edRows().map(r => (r.t === null ? r : { ...r, t: Math.max(0, r.t + Number(b.dataset.shift)) })));
+    edShow();
+  });
+}
+ta.addEventListener('input', edShow);
+
+$('editor').addEventListener('keydown', e => {
+  if (e.target.matches('textarea, input')) return;     // typing in a text box
+  if (e.key === ' ') { e.preventDefault(); tap(); }    // preventDefault also stops Space from clicking a focused button
+  else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+});
+
+$('edSave').addEventListener('click', async () => {
+  if (!edSong) return toast('Play the song first');
+  if (!edRows().some(r => r.t !== null && isLyric(r.body))) return toast('Add at least one timed line first');
+  try {
+    const r = await fetch('/api/lyrics', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ artist: edSong.artist, title: edSong.title, lrc: fromEditor().trim() + '\n' }),
+    });
+    if (!r.ok) throw new Error();
+    const { file } = await r.json();
+    toast(`Saved as ${file}. The overlay uses it now.`);
+  } catch {
+    toast("Couldn't save the lyrics");
+  }
+});
+
+// ---------- translate tab ----------
+// Works on the same text as the Sync tab: a translation is the "> text" row right under its lyric.
+const plainLyric = body => body.replace(/<[^>]*>/g, '').trim();
+function trItems(text = ta.value) {
+  const lines = text.split('\n'), out = [];
+  lines.forEach((line, i) => {
+    const body = line.replace(TIME, '');
+    if (!isLyric(body)) return;
+    const next = (lines[i + 1] || '').trim();
+    out.push({ text: plainLyric(body), tr: next.startsWith('>') ? next.slice(1).trim() : '' });
+  });
+  return out;
+}
+const trInputs = () => $$('#trList .tr-in');
+function trSync() {   // boxes -> editor text
+  const trs = trInputs().map(t => t.value.replace(/\s*\n\s*/g, ' ').trim());
+  let k = 0;
+  const out = [];
+  for (const line of ta.value.split('\n')) {
+    if (line.trim().startsWith('>')) continue;
+    out.push(line);
+    if (isLyric(line.replace(TIME, '')) && trs[k++]) out.push('> ' + trs[k - 1]);
+  }
+  ta.value = out.join('\n');
+  trCount();
+}
+function trCount() {
+  const ins = trInputs();
+  for (const t of ins) t.closest('.tr-row').classList.toggle('done', !!t.value.trim());
+  $('trCount').textContent = ins.length ? `${ins.filter(t => t.value.trim()).length} of ${ins.length} translated` : '';
+}
+function trRender() {
+  const items = trItems();
+  $('trOff').hidden = S.translation !== false;
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'tr-empty';
+    p.textContent = 'No lyrics yet. Load or paste them on the Sync tab first.';
+    $('trList').replaceChildren(p);
+    return trCount();
+  }
+  $('trList').replaceChildren(...items.map((it, k) => {
+    const row = document.createElement('div');
+    row.className = 'tr-row';
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = k + 1;
+    const orig = document.createElement('div');
+    orig.className = 'orig';
+    orig.textContent = it.text;
+    const box = document.createElement('textarea');
+    box.className = 'tr-in';
+    box.rows = 1;
+    box.spellcheck = false;
+    box.placeholder = 'Translation';
+    box.setAttribute('aria-label', `Translation of line ${k + 1}`);
+    box.value = it.tr;
+    row.append(n, orig, box);
+    return row;
+  }));
+  trCount();
+}
+
+$('edMode').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  for (const x of $('edMode').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+  moveThumb($('edMode'));
+  const tr = b.dataset.v === 'translate';
+  $('edBody').hidden = tr;
+  $('edTr').hidden = !tr;
+  if (tr) trRender(); else edShow();
+});
+$('trList').addEventListener('input', trSync);
+$('trList').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey || !e.target.matches('.tr-in')) return;
+  e.preventDefault();
+  const ins = trInputs();
+  ins[ins.indexOf(e.target) + 1]?.focus();
+});
+$('trList').addEventListener('paste', e => {   // several lines pasted into one box fill the boxes below it
+  if (!e.target.matches('.tr-in')) return;
+  const lines = e.clipboardData.getData('text').replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+  if (lines.length < 2) return;
+  e.preventDefault();
+  const ins = trInputs();
+  const from = ins.indexOf(e.target);
+  lines.forEach((l, i) => { if (ins[from + i]) ins[from + i].value = l.trim(); });
+  trSync();
+  toast(`Filled ${Math.min(lines.length, ins.length - from)} lines`);
+});
+$('trCopy').addEventListener('click', e => {
+  const items = trItems();
+  if (!items.length) return toast('No lyrics to copy yet');
+  copy(items.map(i => i.text).join('\n'), e.currentTarget);
+});
+$('trExport').addEventListener('click', () => {
+  const ins = trInputs();
+  if (!ins.some(t => t.value.trim())) return toast('Nothing translated yet');
+  const name = (edSong ? `${edSong.artist} - ${edSong.title}` : 'lyrics').replace(/[\\/:*?"<>|]/g, '_');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ins.map(t => t.value.trim()).join('\r\n') + '\r\n'], { type: 'text/plain' }));
+  a.download = `${name} (translation).txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('trImport').addEventListener('click', () => {
+  if (!trInputs().length) return toast('Load the lyrics on the Sync tab first');
+  $('trFile').click();
+});
+$('trFile').addEventListener('change', async () => {
+  const file = $('trFile').files[0];
+  $('trFile').value = '';
+  if (!file) return;
+  const text = (await file.text()).replace(/\r/g, '');
+  const ins = trInputs();
+  // A translated .lrc (each time stamp twice) gives its translations; anything else is one translation per line.
+  const bilingual = trItems(toEditor(text));
+  let lines = bilingual.some(i => i.tr) ? bilingual.map(i => i.tr)
+    : text.split('\n').map(l => plainLyric(l.replace(/^(\s*\[\d+:\d+(?:\.\d+)?\])+/, ''))).filter(l => !/^\[[a-z]+:/i.test(l));
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  if (lines.length !== ins.length) lines = lines.filter(Boolean);   // blank lines between verses
+  if (!lines.length) return toast('That file has no text');
+  ins.forEach((t, k) => { if (k < lines.length) t.value = lines[k]; });
+  trSync();
+  toast(lines.length === ins.length ? `Imported ${lines.length} lines`
+    : `Imported ${lines.length} lines for ${ins.length} lyrics. Check that they line up`);
+});
+
+// ---------- start ----------
+(async () => {
+  try { S = { ...D, ...(await (await fetch('/api/settings')).json()) }; } catch {}
+  render();
+  pushPreview();
+  profilesApi();
+  loadSpotify();
+  try {
+    const info = await (await fetch('/api/info')).json();
+    $('ver').textContent = 'v' + info.version;
+    $('ver2').textContent = 'v' + info.version;
+    $('autostart').checked = info.autostart;
+    if (info.update) {
+      $('update').hidden = false;
+      $('update').href = info.update.url;
+      $('update').textContent = info.update.install ? `Install Lyrio ${info.update.version}` : `Lyrio ${info.update.version} is out`;
+      // Installed copies update themselves: download, install, restart. Copies from the zip get the download page.
+      if (info.update.install) $('update').addEventListener('click', async e => {
+        e.preventDefault();
+        $('update').textContent = 'Downloading the update…';
+        try {
+          const r = await (await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+          toast(r.ok ? 'Installing. Lyrio closes and comes back in a few seconds.' : r.message);
+          if (!r.ok) $('update').textContent = `Install Lyrio ${info.update.version}`;
+        } catch {}
+      });
+    }
+  } catch {}
+})();
+paintRange($('pw'));
+document.fonts.ready.then(() => $$('.seg').forEach(moveThumb));
+addEventListener('resize', () => $$('.seg').forEach(moveThumb));
+</script>
+</body>
+</html>
